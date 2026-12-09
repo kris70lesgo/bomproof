@@ -1,0 +1,146 @@
+{
+  "note": "Per-G7-element fill-in guidance for an AI SBOM: a small CycloneDX fragment showing the shape that would satisfy the element, plus a link to authoritative documentation. Keyed by G7 element id (docker/lib/g7-registry.json), the same convention as regulation-crosswalk.json. This is a documentation aid: validate-sbom.sh attaches it to a check for the report, and it never changes a check's status or the overall result. The map is deliberately a subset — an element with no entry renders no fragment, and the 'na' human-review elements have no meaningful fragment to show. Fragments carry CycloneDX field names, so they are not localized. The doc URLs sit outside docs/ and are therefore not covered by the link checker; they were verified by hand to resolve.",
+  "map": {
+    "g7-meta-signature": {
+      "snippet": "\"signature\": {\n  \"algorithm\": \"ES256\",\n  \"value\": \"MEUCIQD…\"\n}",
+      "docUrl": "https://cyclonedx.org/docs/1.7/json/#signature"
+    },
+    "g7-model-name": {
+      "snippet": "{\n  \"type\": \"machine-learning-model\",\n  \"name\": \"Qwen2.5-0.5B\"\n}",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-model-id": {
+      "snippet": "{\n  \"type\": \"machine-learning-model\",\n  \"name\": \"Qwen2.5-0.5B\",\n  \"purl\": \"pkg:huggingface/Qwen/Qwen2.5-0.5B\"\n}",
+      "docUrl": "https://github.com/package-url/purl-spec"
+    },
+    "g7-model-version": {
+      "snippet": "{\n  \"type\": \"machine-learning-model\",\n  \"name\": \"Qwen2.5-0.5B\",\n  \"version\": \"0.5B\"\n}",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-model-description": {
+      "snippet": "{\n  \"type\": \"machine-learning-model\",\n  \"description\": \"0.5B-parameter causal language model.\"\n}",
+      "docUrl": "https://huggingface.co/docs/hub/model-cards"
+    },
+    "g7-model-license": {
+      "snippet": "\"licenses\": [\n  { \"license\": { \"id\": \"Apache-2.0\" } }\n]",
+      "docUrl": "https://huggingface.co/docs/hub/repositories-licenses"
+    },
+    "g7-model-openness": {
+      "snippet": "\"properties\": [\n  { \"name\": \"openness:weights\", \"value\": \"open-weight\" },\n  { \"name\": \"openness:training-data\", \"value\": \"open-data\" }\n]",
+      "docUrl": "https://isitopen.ai/"
+    },
+    "g7-model-card": {
+      "snippet": "\"modelCard\": {\n  \"modelParameters\": {\n    \"architectureFamily\": \"transformer\",\n    \"modelArchitecture\": \"Qwen2ForCausalLM\"\n  }\n}",
+      "docUrl": "https://huggingface.co/docs/hub/model-cards"
+    },
+    "g7-model-io": {
+      "snippet": "\"modelCard\": {\n  \"modelParameters\": {\n    \"inputs\": [ { \"format\": \"text\" } ],\n    \"outputs\": [ { \"format\": \"text\" } ]\n  }\n}",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-model-training": {
+      "snippet": "\"modelCard\": {\n  \"modelParameters\": {\n    \"datasets\": [ { \"ref\": \"dataset:wikipedia\" } ],\n    \"modelArchitecture\": \"Qwen2ForCausalLM\"\n  }\n}",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-model-hash-value": {
+      "snippet": "\"hashes\": [\n  { \"alg\": \"SHA-256\", \"content\": \"9f86d081884c7d65…\" }\n]",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-model-hash-alg": {
+      "snippet": "\"hashes\": [\n  { \"alg\": \"SHA-256\", \"content\": \"9f86d081884c7d65…\" }\n]",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-model-extref": {
+      "snippet": "\"externalReferences\": [\n  { \"type\": \"distribution\", \"url\": \"https://huggingface.co/Qwen/Qwen2.5-0.5B\" }\n]",
+      "docUrl": "https://cyclonedx.org/docs/1.7/json/#components_items_externalReferences"
+    },
+    "g7-ds-name": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"bom-ref\": \"dataset:wikipedia\",\n  \"name\": \"wikipedia\"\n}",
+      "docUrl": "https://huggingface.co/docs/hub/datasets-cards"
+    },
+    "g7-ds-description": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"name\": \"wikipedia\",\n  \"description\": \"Cleaned Wikipedia article dumps.\"\n}",
+      "docUrl": "https://huggingface.co/docs/hub/datasets-cards"
+    },
+    "g7-ds-content": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"name\": \"wikipedia\",\n  \"data\": [ {\n    \"type\": \"dataset\",\n    \"description\": \"English Wikipedia, article text only.\",\n    \"contents\": { \"url\": \"https://huggingface.co/datasets/wikipedia\" }\n  } ]\n}",
+      "docUrl": "https://huggingface.co/docs/hub/datasets-cards"
+    },
+    "g7-ds-identifier": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"bom-ref\": \"dataset:wikipedia\",\n  \"purl\": \"pkg:huggingface/datasets/wikipedia\"\n}",
+      "docUrl": "https://github.com/package-url/purl-spec"
+    },
+    "g7-ds-hash": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"name\": \"wikipedia\",\n  \"hashes\": [ { \"alg\": \"SHA-256\", \"content\": \"3b7a…c19f\" } ]\n}",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-ds-provenance": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"name\": \"wikipedia\",\n  \"data\": [ {\n    \"type\": \"dataset\",\n    \"governance\": { \"custodians\": [ { \"organization\": { \"name\": \"Wikimedia\" } } ] }\n  } ]\n}",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-ds-dependency": {
+      "snippet": "\"dependencies\": [ {\n  \"ref\": \"pkg:huggingface/google-bert/bert-base-uncased\",\n  \"dependsOn\": [ \"dataset:huggingface/wikipedia\" ]\n} ]",
+      "docUrl": "https://cyclonedx.org/capabilities/mlbom/"
+    },
+    "g7-ds-license": {
+      "snippet": "{\n  \"type\": \"data\",\n  \"name\": \"wikipedia\",\n  \"licenses\": [ { \"license\": { \"id\": \"CC-BY-SA-3.0\" } } ]\n}",
+      "docUrl": "https://huggingface.co/docs/hub/datasets-cards"
+    },
+    "g7-infra-hardware": {
+      "snippet": "\"externalReferences\": [\n  { \"type\": \"bom\", \"url\": \"https://example.com/hbom.json\" }\n]",
+      "docUrl": "https://cyclonedx.org/capabilities/hbom/"
+    }
+  },
+  "reviewNote": "Per-element review guidance for the G7 elements a person has to establish: those with no automated source (source \"na\") and those that stay human-review items until the SBOM carries a value (absentSource \"na\", the system data flow, data usage, input/output and application area). It says what to establish, where to look, and how a declared service supplies it. Keyed by G7 element id (docker/lib/g7-registry.json).",
+  "review": {
+    "g7-slp-data-flow": {
+      "how": "Describe how data moves through the system: where an input comes from, what the model receives, and where its output goes. In BomLens, declare it with the service in the AI declaration (service.dataFlows: the direction, a classification, and the source and destination addresses); the next scan writes it to the SBOM as CycloneDX services[].data, marked as the publisher's declaration. An SBOM from another tool counts when its services carry serviceData. Confirm the description matches how the system is actually deployed.",
+      "how_ko": "데이터가 시스템 안에서 어떻게 흐르는지 적습니다. 입력이 어디서 오고, 모델이 무엇을 받고, 출력이 어디로 가는지입니다. BomLens에서는 AI 선언의 서비스 항목(service.dataFlows: 방향, 분류, 보내는 곳과 받는 곳의 주소)에 적으면 다음 스캔에서 SBOM의 CycloneDX services[].data에 발행자 선언으로 표시되어 들어갑니다. 다른 도구가 만든 SBOM도 서비스에 serviceData가 있으면 충족으로 봅니다. 적어 둔 내용이 실제 배포 구성과 맞는지 확인합니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-slp-data-usage": {
+      "how": "State what the system does with the data it receives: whether it is stored, passed to another component, or used for further training. In BomLens, write it as the description of each data flow of the declared service (service.dataFlows[].description); the next scan writes it to the SBOM, marked as the publisher's declaration. Check this against the privacy notice you publish.",
+      "how_ko": "시스템이 받은 데이터를 어떻게 쓰는지 밝힙니다. 저장하는지, 다른 구성요소로 넘기는지, 추가 학습에 쓰는지입니다. BomLens에서는 선언한 서비스의 데이터 흐름마다 설명(service.dataFlows[].description)으로 적으면 다음 스캔에서 SBOM에 발행자 선언으로 표시되어 들어갑니다. 공개하는 개인정보 처리방침과 어긋나지 않는지 확인합니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-slp-io": {
+      "how": "Describe the input and output the system accepts and produces: formats, size limits, and anything it refuses. In BomLens, declare the service's input and output kinds (service.inputModality, service.outputModality); the next scan records them on the service, marked as the publisher's declaration. A person confirms the rest, because a model card lists modalities, not the system's actual interface.",
+      "how_ko": "시스템이 받는 입력과 내놓는 출력을 적습니다. 형식과 크기 제한, 받지 않는 입력까지 포함합니다. BomLens에서는 서비스의 입력과 출력 종류(service.inputModality, service.outputModality)를 선언하면 다음 스캔에서 서비스에 발행자 선언으로 기록됩니다. 모델 카드에는 처리 방식만 적히고 시스템의 실제 인터페이스는 드러나지 않으므로 나머지는 사람이 확인합니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-slp-app-area": {
+      "how": "State the field the system is intended for and the uses that are out of scope. This is a decision, not a fact a tool can read, and regulators ask for it directly. In BomLens, declare the service's field and what it is for (service.domain, service.informationAboutApplication); the next scan records them on the service, marked as the publisher's declaration.",
+      "how_ko": "시스템을 어느 분야에 쓰려고 만들었는지, 쓰지 말아야 할 용도는 무엇인지 밝힙니다. 도구가 읽어낼 수 있는 사실이 아니라 판단이며, 규제에서 직접 요구하는 항목입니다. BomLens에서는 서비스의 적용 분야와 용도(service.domain, service.informationAboutApplication)를 선언하면 다음 스캔에서 서비스에 발행자 선언으로 기록됩니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-ds-statistics": {
+      "how": "Give the size and shape of the training data — record counts, class balance, and any known skew. These numbers explain the model's limits, so state them even when they are unflattering.",
+      "how_ko": "학습 데이터의 규모와 구성을 적습니다. 건수, 분류별 비율, 알고 있는 치우침입니다. 이 수치가 모델의 한계를 설명하므로 불리한 내용이라도 밝힙니다.",
+      "docUrl": "https://huggingface.co/docs/hub/datasets-cards"
+    },
+    "g7-ds-sensitivity": {
+      "how": "Judge whether the training data holds personal information or third-party copyrighted work, and record what you filtered out and how. Where the answer is unclear, take it to your privacy and legal contacts before release.",
+      "how_ko": "학습 데이터에 개인정보나 타인의 저작물이 섞였는지 판단하고, 무엇을 어떻게 걸러냈는지 기록합니다. 판단이 서지 않으면 공개 전에 개인정보 담당 부서와 법무에 확인합니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-sec-controls": {
+      "how": "List the controls that protect the model and its data — who can reach the weights, how the training environment is isolated, how artefacts are signed. These live in your operations, not in the SBOM.",
+      "how_ko": "모델과 데이터를 보호하는 통제 수단을 적습니다. 가중치에 누가 접근할 수 있는지, 학습 환경을 어떻게 분리하는지, 산출물에 어떻게 서명하는지입니다. SBOM이 아니라 운영 쪽에 있는 정보입니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-sec-compliance": {
+      "how": "Name the security standard or internal policy this model was built under, and who signed off. Point at the assessment record rather than restating it here.",
+      "how_ko": "이 모델이 어떤 보안 표준이나 사내 정책을 따라 만들어졌는지, 누가 승인했는지 밝힙니다. 내용을 옮겨 적기보다 점검 기록을 가리키는 편이 낫습니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-sec-policy": {
+      "how": "Give the route for reporting a vulnerability in this model and who answers it. A published model needs a contact that outlives the person who trained it.",
+      "how_ko": "이 모델의 취약점을 어디로 신고하고 누가 답하는지 적습니다. 공개한 모델에는 학습한 사람이 자리를 옮겨도 유지되는 연락처가 필요합니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    },
+    "g7-kpi-security": {
+      "how": "Record what you measured on the security side — adversarial or jailbreak testing, refusal rates, red-team results — with the method and the date. If nothing was measured, say so plainly.",
+      "how_ko": "보안 쪽에서 무엇을 측정했는지 기록합니다. 적대적 입력이나 우회 시도 시험, 거부율, 모의 공격 결과를 방법·시점과 함께 적습니다. 측정하지 않았다면 하지 않았다고 그대로 밝힙니다.",
+      "docUrl": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4"
+    }
+  }
+}

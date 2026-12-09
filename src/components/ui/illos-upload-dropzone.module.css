@@ -1,0 +1,152 @@
+.root {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dropzone {
+  display: flex;
+  min-width: 0;
+  min-height: 222px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 12px 13px;
+  border: 1px dashed rgba(255, 255, 255, .26);
+  border-radius: 17px;
+  background: rgba(0, 0, 0, .34);
+  text-align: center;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.dropzone:hover,
+.dragging {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, .055);
+}
+
+.dragging {
+  box-shadow: inset 0 0 0 1px rgba(232, 255, 31, .2), 0 0 24px rgba(232, 255, 31, .1);
+}
+
+.illustration {
+  width: min(100%, 230px);
+  margin: -13px auto -19px;
+  --illos-dark: 1;
+  --illos-ground: #101116;
+  --illos-ink: #f5f2ff;
+  --illos-accent: #e8ff1f;
+}
+
+.illustration > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.copy {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.description {
+  margin: 0;
+  color: rgba(255, 255, 255, .58);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.browseButton {
+  min-height: 31px;
+  margin-top: 3px;
+  padding: 0 12px;
+  border: 1px solid rgba(232, 255, 31, .5);
+  border-radius: 999px;
+  background: rgba(232, 255, 31, .1);
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 650;
+  transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.browseButton:hover {
+  background: var(--accent);
+  color: #090a02;
+  box-shadow: 0 0 18px rgba(232, 255, 31, .18);
+}
+
+.browseButton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.fileList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fileItem {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .32);
+  font-size: 9px;
+}
+
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, .86);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileSize {
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, .5);
+  font-family: var(--font-geist-mono), Geist Mono, ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 620px) {
+  .dropzone {
+    min-height: 205px;
+  }
+
+  .illustration {
+    width: min(100%, 215px);
+  }
+}

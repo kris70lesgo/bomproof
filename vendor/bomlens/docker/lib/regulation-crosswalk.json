@@ -1,0 +1,557 @@
+{
+  "note": "Interpretive crosswalk from the conformance checks BomLens runs to the documentation requirements of named regulations. It answers one question for a reviewer: when a check does not pass, which regulatory obligation does that gap touch? Keyed by check id — the G7 AI element ids from docker/lib/g7-registry.json for AI SBOMs, and the plain CycloneDX check ids emitted by validate-sbom.sh for every SBOM — so one check can map to several frameworks without bloating either registry. This is a documentation-preparation aid, NOT legal advice and NOT a compliance determination — each entry states the interpretive 'basis' for the link so a person can judge it. The mapping is deliberately conservative: only checks with a defensible correspondence are listed; an absent id simply has no crosswalk entry.",
+  "disclaimer": "BomLens does not certify or determine compliance with the EU AI Act, the Korean AI Framework Act, the EU Cyber Resilience Act, or any other regulation. This crosswalk covers only the documentation elements an SBOM can carry; obligations that an SBOM cannot express — bias and fairness assessment, risk management, human oversight — are out of its scope and must be met through separate documents. It makes documentation gaps visible so a person can prepare; interpreting it against a specific product's legal obligations is a person's job.",
+  "disclaimer_ko": "BomLens는 EU 인공지능법, AI 기본법, EU 사이버복원력법을 비롯한 어떤 규제에 대해서도 준수 여부를 인증하거나 판정하지 않습니다. 이 대응표는 SBOM이 담을 수 있는 문서화 항목만 다룹니다. 공정성·편향 평가, 위험관리, 인간 감독처럼 SBOM으로 표현할 수 없는 의무는 이 대응표 범위 밖이며, 별도 문서로 이행해야 합니다. 이 표는 문서로 남기지 못한 부분을 눈에 보이게 해 준비를 돕기 위한 것이며, 특정 제품의 법적 의무에 비추어 해석하는 일은 사람이 해야 합니다.",
+  "frameworks": {
+    "eu-ai-act": {
+      "title": "EU AI Act — Annex IV technical documentation",
+      "title_ko": "EU 인공지능법 — 부속서 IV 기술문서",
+      "short": "EU AI Act",
+      "short_ko": "EU 인공지능법",
+      "source": "Regulation (EU) 2024/1689, Article 11(1) and Annex IV",
+      "granularity": "element",
+      "note": "Annex IV lists the technical documentation a provider of a high-risk AI system must prepare. References below point at Annex IV sections (e.g. IV(2)(d) = the data-requirements point of the development-process section). Scope caveat: only the Annex IV elements an SBOM can carry (model and dataset identity, provenance, licensing) are mapped here. The Act's fairness and non-discrimination duties — bias examination and mitigation (Article 10), non-discrimination in accuracy/robustness (Article 15), the fundamental-rights impact assessment (Article 27) — have no SBOM-expressible element and are not covered by this crosswalk."
+    },
+    "kr-ai-framework-act": {
+      "title": "AI Framework Act (Korea)",
+      "title_ko": "AI 기본법 (대한민국)",
+      "short": "AI Framework Act",
+      "short_ko": "AI 기본법",
+      "source": "인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 (effective 2026-01-22)",
+      "granularity": "article",
+      "note": "The Act sets framework-level duties; the granular documentation requirements live in its 시행령 (enforcement decree). References point at the Act's articles (제31조 transparency, 제32조 safety/risk management, 제33·34조 high-impact AI, 제35조 impact assessment). Links are coarser than the EU Annex IV mapping by design. Scope caveat: 제32조 (safety) applies only to systems trained above a compute threshold set by the enforcement decree, so a 제32조 link points at the duty's subject, not a determination that the duty applies to this system — that judgment is the user's."
+    },
+    "bsi-tr-03183-2": {
+      "title": "BSI TR-03183-2 — SBOM data fields (EU CRA)",
+      "title_ko": "BSI TR-03183-2 — SBOM 데이터 필드 (EU 사이버복원력법)",
+      "short": "BSI TR-03183-2",
+      "short_ko": "BSI TR-03183-2",
+      "source": "Regulation (EU) 2024/2847 Annex I Part II(1); BSI TR-03183-2 v2.1.0 (2025-08-20)",
+      "granularity": "data field",
+      "note": "The CRA itself states only that a manufacturer must draw up an SBOM in a commonly used, machine-readable format covering at least the top-level dependencies; it names no data fields, and the Commission has not yet adopted the act that would specify the format and elements. The field-level requirements referenced here therefore come from BSI TR-03183-2, the German technical guideline written for CRA compliance and the most detailed public specification available. References point at its sections (5.2.1 SBOM-level required fields, 5.2.2 per-component required fields, 5.2.4 additional fields). Two caveats a reader should carry: TR-03183-2 is a national guideline, not EU law, and the CEN/CENELEC horizontal standard that will carry the binding wording (prEN 40000-1-3, due 2026-08-30) is still a draft. TR-03183-2 also requires recursive dependency resolution within the scope of delivery, which is stricter than the CRA's top-level minimum."
+    },
+    "us-sbom-minimum-elements": {
+      "title": "US SBOM minimum elements",
+      "title_ko": "미국 SBOM 최소 요소",
+      "short": "CISA 2026",
+      "short_ko": "CISA 2026",
+      "source": "\"2026 Minimum Elements for a Software Bill of Materials (SBOM)\" v2.1 (2026-07-29), authored by CISA, NSA and FBI with fifteen international partners including Germany's BSI, Japan's METI and Korea's KISA",
+      "granularity": "data field",
+      "note": "This document replaces the NTIA minimum elements of 2021 rather than amending them. It carries 17 data fields and 6 practices; the fields map to the checks below, and the practices that describe how an organisation operates carry no automated source and are surfaced as human review. Ten fields are new since 2021 — SBOM author signature, data format name and version, generation context, tool name and version, SBOM version, component hash value and algorithm, and component license — and one element, access control, was removed and folded into distribution and delivery. Status caveat: federal procurement no longer mandates SBOM collection across the board. Executive Order 14306 (June 2025) removed the vendor SBOM-submission provisions added by EO 14144, and OMB memorandum M-26-05 (January 2026) rescinded the self-attestation and SBOM-collection requirements in favour of agency-level, risk-based decisions. Individual agencies still require SBOMs in procurement, so the fields remain the practical baseline."
+    }
+  },
+  "map": {
+    "spec-version": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 4",
+        "basis": "an SBOM must be JSON or XML and valid against CycloneDX 1.6+ or SPDX 3.0.1+"
+      }
+    ],
+    "timestamp": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.1",
+        "basis": "required SBOM-level field: date and time of the SBOM data compilation"
+      }
+    ],
+    "tools": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.1",
+        "basis": "required SBOM-level field: creator of the SBOM, given as an email address or URL"
+      }
+    ],
+    "top-component": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.1",
+        "basis": "the primary component the SBOM describes has to be identifiable"
+      }
+    ],
+    "name-version": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "required per-component fields: component name and component version"
+      }
+    ],
+    "purl": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.4",
+        "basis": "additional field: other unique identifiers such as PURL or CPE, required where they exist"
+      }
+    ],
+    "transitive": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.1; 5.2.2",
+        "basis": "dependencies on other components must be enumerated; the guideline requires recursive resolution within the scope of delivery, which is stricter than the CRA top-level minimum"
+      }
+    ],
+    "license": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "required per-component field: the distribution licence under which the component may be used"
+      }
+    ],
+    "hash": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "required per-component field: a cryptographic checksum of the deployable component"
+      }
+    ],
+    "hash-algorithm": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "the deployable-component checksum is specified as SHA-512"
+      }
+    ],
+    "component-creator": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "required per-component field: the entity that created and maintains the component, as an email address or URL"
+      }
+    ],
+    "component-filename": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "required per-component field: the actual filename of the component"
+      }
+    ],
+    "artifact-uri": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.4",
+        "basis": "additional fields: the source code URI and the URI of the deployable form, required where they exist"
+      }
+    ],
+    "file-properties": [
+      {
+        "framework": "bsi-tr-03183-2",
+        "ref": "Section 5.2.2",
+        "basis": "required per-component fields: the executable, archive and structured properties, each determined by inspecting the delivered file"
+      }
+    ],
+    "bsi-sbom-creator": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.1", "basis": "required SBOM-level field: creator of the SBOM, given as an email address or URL" }
+    ],
+    "bsi-dependency-graph": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component field: dependencies on other components, resolved recursively within the scope of delivery" }
+    ],
+    "bsi-declared-creator": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component field: component creator, given as an email address or URL" }
+    ],
+    "bsi-declared-name-version": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component fields: component name and component version" }
+    ],
+    "bsi-declared-license": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component field: the distribution licence, given as an SPDX identifier or expression" }
+    ],
+    "bsi-declared-filename": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component field: the actual filename of the component" }
+    ],
+    "bsi-declared-sha512": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component field: SHA-512 of the deployable component" }
+    ],
+    "bsi-declared-file-properties": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "required per-component fields: the executable, archive and structured properties" }
+    ],
+    "bsi-declared-without-file": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "per-component file fields, which a library linked into another component has no file of its own to carry" }
+    ],
+    "bsi-dependency-entries": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "dependencies on other components, enumerated for every component, a leaf included" }
+    ],
+    "bsi-primary-component": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "the required per-component fields, for the primary component the SBOM describes" }
+    ],
+    "bsi-primary-component-file": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "filename, SHA-512 and file properties of the primary component's deployable file" }
+    ],
+    "bsi-evaluation": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 4; 5.2", "basis": "the SBOM-level and per-component fields, which could not be measured on this document" }
+    ],
+    "bsi-scanned-components": [
+      { "framework": "bsi-tr-03183-2", "ref": "Section 5.2.2", "basis": "the same per-component fields, measured on the components the scan found" }
+    ],
+    "g7-slp-name": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(1)",
+        "basis": "general description: what the AI system is and its intended purpose"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제31조",
+        "basis": "transparency: the system must be identifiable as AI-operated to users"
+      }
+    ],
+    "g7-slp-app-area": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(1)",
+        "basis": "intended purpose and application area of the system"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제33조",
+        "basis": "whether the system is high-impact AI is judged by its application area"
+      }
+    ],
+    "g7-slp-io": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(1)",
+        "basis": "how the system interacts with hardware/software and its input-output surface"
+      }
+    ],
+    "g7-slp-data-flow": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(1)",
+        "basis": "description of how data moves through and around the system"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제35조",
+        "basis": "data flows are an input to the fundamental-rights impact assessment"
+      }
+    ],
+    "g7-slp-data-usage": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "how data is used by the system"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제35조",
+        "basis": "data usage informs the fundamental-rights impact assessment"
+      }
+    ],
+    "g7-model-description": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(1)",
+        "basis": "general description of the model"
+      }
+    ],
+    "g7-model-card": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(b)-(c)",
+        "basis": "design specifications, algorithmic logic and system architecture"
+      }
+    ],
+    "g7-model-io": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(3)",
+        "basis": "capabilities and limitations of the model's functioning (input-output behaviour)"
+      }
+    ],
+    "g7-model-training": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "training methodologies, techniques and the training datasets used"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제32조",
+        "basis": "safety: lifecycle risk identification covers how the model was trained"
+      }
+    ],
+    "g7-ds-name": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "the datasets (datasheets) the model was trained on"
+      }
+    ],
+    "g7-ds-description": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "description of the training data and its main characteristics"
+      }
+    ],
+    "g7-ds-content": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "what the training data contains (scope and main characteristics)"
+      }
+    ],
+    "g7-ds-provenance": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "provenance of the data: where it came from and how it was acquired and selected"
+      }
+    ],
+    "g7-ds-statistics": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "main characteristics of the data (statistical properties)"
+      }
+    ],
+    "g7-ds-sensitivity": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "data characteristics including sensitive or personal data"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제35조",
+        "basis": "data sensitivity is central to the fundamental-rights impact assessment"
+      }
+    ],
+    "g7-ds-license": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(d)",
+        "basis": "how the training data was acquired (rights to use it)"
+      }
+    ],
+    "g7-kpi-operational": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(g)",
+        "basis": "validation and testing metrics for accuracy and robustness; performance-metric appropriateness"
+      }
+    ],
+    "g7-kpi-security": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(h)",
+        "basis": "cybersecurity measures and their metrics"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제32조",
+        "basis": "safety: security metrics feed the risk-management system"
+      }
+    ],
+    "g7-sec-vulns": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(h)",
+        "basis": "cybersecurity: known vulnerabilities affecting the system"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제32조",
+        "basis": "safety: monitoring and responding to AI-related risks"
+      }
+    ],
+    "g7-sec-controls": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(h)",
+        "basis": "cybersecurity controls built into the system"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제32조",
+        "basis": "safety: risk-mitigation controls across the lifecycle"
+      }
+    ],
+    "g7-sec-policy": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(5)",
+        "basis": "risk-management system (Article 9) documentation"
+      },
+      {
+        "framework": "kr-ai-framework-act",
+        "ref": "제32조",
+        "basis": "safety: the required risk-management framework"
+      }
+    ],
+    "g7-infra-software": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(2)(c)",
+        "basis": "software components and computational resources used"
+      }
+    ],
+    "g7-infra-hardware": [
+      {
+        "framework": "eu-ai-act",
+        "ref": "Annex IV(1)",
+        "basis": "the hardware on which the system runs"
+      }
+    ],
+    "cisa-sbom-author": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Author",
+        "basis": "the name of the entity that creates the SBOM data for the target component"
+      }
+    ],
+    "cisa-sbom-author-signature": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Author Signature",
+        "basis": "a digital signature attributable to the SBOM author"
+      }
+    ],
+    "cisa-sbom-format-name": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Data Format Name",
+        "basis": "the name of the data format used to represent the SBOM data"
+      }
+    ],
+    "cisa-sbom-format-version": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Data Format Version",
+        "basis": "the version of the data format named above"
+      }
+    ],
+    "cisa-sbom-generation-context": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Generation Context",
+        "basis": "the lifecycle phase and data available when the SBOM was generated, such as before or after build"
+      }
+    ],
+    "cisa-sbom-timestamp": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Timestamp",
+        "basis": "the date and time of the most recent update to the SBOM data, following RFC 9557"
+      }
+    ],
+    "cisa-sbom-tool-name": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Tool Name",
+        "basis": "the tool the SBOM author used to generate or amend the SBOM"
+      }
+    ],
+    "cisa-sbom-tool-version": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Tool Version",
+        "basis": "the version of that tool, stated as unknown when no identifier is available"
+      }
+    ],
+    "cisa-sbom-version": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "SBOM Version",
+        "basis": "an identifier distinguishing this SBOM from earlier iterations for the same component and version"
+      }
+    ],
+    "cisa-component-name": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Name",
+        "basis": "the name the component producer assigned to the component"
+      }
+    ],
+    "cisa-component-version": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Version",
+        "basis": "the producer's version identifier, stated as unknown when none was provided"
+      }
+    ],
+    "cisa-component-producer": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Producer",
+        "basis": "the entity that creates, defines and identifies the component; replaces the 2021 element Supplier Name"
+      }
+    ],
+    "cisa-component-identifiers": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Identifiers",
+        "basis": "at least one software identifier such as PURL or CPE, or an intrinsic one such as a hash"
+      }
+    ],
+    "cisa-component-license": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component License",
+        "basis": "the identifiers for the licenses under which the component is available"
+      }
+    ],
+    "cisa-component-hash-value": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Hash Value",
+        "basis": "the hash of the executable component artifact, stated as unknown when the artifact is out of reach"
+      }
+    ],
+    "cisa-component-hash-algorithm": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Hash Algorithm",
+        "basis": "the algorithm that produced the hash, named by its IANA hash function textual name"
+      }
+    ],
+    "cisa-component-dependency-relationship": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Component Dependency Relationship",
+        "basis": "the relationship between two components where one is necessary for the operation of the other"
+      }
+    ],
+    "cisa-machine-processable-data": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Machine-Processable Data",
+        "basis": "the SBOM uses a widely used, open, machine-processable format"
+      }
+    ],
+    "cisa-coverage": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Coverage",
+        "basis": "information for every component making up the target software, including transitive dependencies, with no minimum depth"
+      }
+    ],
+    "cisa-accommodation-of-updates": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Accommodation of Updates to SBOM Data",
+        "basis": "corrections and updates to published SBOM data are accommodated and issued promptly"
+      }
+    ],
+    "cisa-distribution-and-delivery": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Distribution and Delivery",
+        "basis": "the SBOM is available promptly to those who need it, with access controls that do not block authorized parties"
+      }
+    ],
+    "cisa-explicit-unknowns": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Explicitly Identifying Unknown Information",
+        "basis": "a value that is absent is stated as unknown to the author or as withheld, and the two are distinguished"
+      }
+    ],
+    "cisa-frequency": [
+      {
+        "framework": "us-sbom-minimum-elements",
+        "ref": "Frequency",
+        "basis": "each software version or update has an associated SBOM, and a corrected SBOM is reissued when data changes"
+      }
+    ]
+  }
+}
