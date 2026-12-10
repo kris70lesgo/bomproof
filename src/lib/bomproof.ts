@@ -51,22 +51,36 @@ function propertyMap(component: JsonObject): Map<string, string> {
   return map;
 }
 
+// CycloneDX uses an evidence object; retain support for earlier scanner-specific arrays.
+function evidenceEntries(component: JsonObject): JsonObject[] {
+  const value = component.evidence;
+  const entries = Array.isArray(value) ? value : [value];
+  return entries.map(asObject).filter((item): item is JsonObject => item !== null);
+}
+
 function extractEvidence(component: JsonObject, properties: Map<string, string>): string[] {
-  const evidence = Array.isArray(component.evidence) ? component.evidence : [];
-  const notes = evidence.flatMap((raw) => {
-    const item = asObject(raw);
-    if (!item) return [];
-    const methods = Array.isArray(item.methods) ? item.methods : [];
-    const methodLabels = methods.flatMap((method) => {
-      const entry = asObject(method);
-      return entry ? [asText(entry.technique), asText(entry.value), asText(entry.confidence)] : [];
+  const notes = evidenceEntries(component).flatMap((item) => {
+    const identities = Array.isArray(item.identity) ? item.identity : [item.identity];
+    const sources = [item, ...identities.map(asObject).filter((entry): entry is JsonObject => entry !== null)];
+    const methodLabels = sources.flatMap((identity) => {
+      const methods = Array.isArray(identity.methods) ? identity.methods : [];
+      return [
+        asText(identity.field) ? `Identity field: ${asText(identity.field)}` : "",
+        asText(identity.concludedValue) ? `Concluded value: ${asText(identity.concludedValue)}` : "",
+        ...methods.flatMap((method) => {
+          const entry = asObject(method);
+          if (!entry) return [];
+          return [asText(entry.technique), asText(entry.value),
+            entry.confidence !== undefined ? `Scanner confidence: ${asText(entry.confidence)}` : ""];
+        }),
+      ];
     });
     const occurrences = Array.isArray(item.occurrences) ? item.occurrences : [];
     const locations = occurrences.flatMap((rawOccurrence) => {
       const occurrence = asObject(rawOccurrence);
       return occurrence && asText(occurrence.location) ? [`Found at: ${asText(occurrence.location)}`] : [];
     });
-    return [...methodLabels, ...locations, asText(item.identity), asText(item.field)].filter(Boolean);
+    return [...methodLabels, ...locations].filter(Boolean);
   });
   const hashes = Array.isArray(component.hashes) ? component.hashes : [];
   const hashNotes = hashes.flatMap((raw) => {
@@ -78,7 +92,7 @@ function extractEvidence(component: JsonObject, properties: Map<string, string>)
     properties.get("bomlens:identifiedBy") && `Identified by: ${properties.get("bomlens:identifiedBy")}`,
     properties.get("bomlens:versionSource") && `Version source: ${properties.get("bomlens:versionSource")}`,
   ].filter((item): item is string => Boolean(item));
-  return [...new Set([...notes, ...hashNotes, ...mapped])].slice(0, 5);
+  return [...new Set([...notes, ...hashNotes, ...mapped])];
 }
 
 export function parseBom(input: unknown, source: BomSource): BomRecord[] {
@@ -95,7 +109,7 @@ export function parseBom(input: unknown, source: BomSource): BomRecord[] {
     const properties = propertyMap(component);
     const filePaths = [
       properties.get("bomlens:artifact"),
-      ...(Array.isArray(component.evidence) ? component.evidence : []).flatMap((rawEvidence) => {
+      ...evidenceEntries(component).flatMap((rawEvidence) => {
         const item = asObject(rawEvidence);
         const occurrences = item && Array.isArray(item.occurrences) ? item.occurrences : [];
         return occurrences.flatMap((rawOccurrence) => {
