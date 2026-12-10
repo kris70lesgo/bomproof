@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChartSquare02, Grid03, HomeLine, PieChart03, Wallet01 } from "@untitledui/icons";
+import { Grid03, HomeLine } from "@untitledui/icons";
 import type { NavItemType } from "@/components/application/app-navigation/config";
 import { SidebarNavigationSimple } from "@/components/application/app-navigation/sidebar-navigation/sidebar-simple";
 import "./finance-dashboard-layout.css";
@@ -12,17 +12,9 @@ const overviewItems: NavItemType[] = [
   {
     label: "Workspace", icon: Grid03, items: [
       { label: "Overview", href: "#audit", icon: HomeLine },
-      { label: "Compare BOMs", href: "#compare", icon: PieChart03 },
-      { label: "Findings & evidence", href: "#findings", icon: BarChartSquare02 },
-      { label: "Scan coverage", href: "#coverage", icon: Wallet01 },
     ],
   },
 ];
-
-function subscribeToHash(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
 
 function AuditWorkspaceCard() {
   return (
@@ -38,7 +30,6 @@ function AuditWorkspaceCard() {
 export function FinanceDashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => "");
   const [expanded, setExpanded] = useState(true);
   const atOverview = pathname === "/" || pathname === "/bomproof";
 
@@ -58,7 +49,7 @@ export function FinanceDashboardLayout({ children }: { children: ReactNode }) {
       <SidebarNavigationSimple
         title="BOMProof"
         items={overviewItems}
-        activeUrl={atOverview ? hash || "#audit" : pathname}
+        activeUrl={atOverview ? "#audit" : pathname}
         expandedGroups={atOverview ? ["Workspace"] : []}
         featureCard={<AuditWorkspaceCard />}
         expanded={expanded}
