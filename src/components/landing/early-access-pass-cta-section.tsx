@@ -10,6 +10,6 @@ export default function AuditCta() {
  lead="Compare a supplier BOM with a firmware inventory. Inspect software, cryptography, and AI components."
  note="Local prototype. No account required. Your files stay in this browser."
  placeholder="Audit name (optional)" submitLabel="Open workspace"
- onSubmit={() => {router.push("/bomproof/compare");}}
+ onSubmit={() => {router.push("/bomproof");}}
  /></div>;
 }
