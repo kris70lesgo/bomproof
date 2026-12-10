@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
@@ -101,6 +103,10 @@ function reportObject(findings: AuditFinding[], scope: typeof demoScanScope) {
 }
 
 export default function BomProofDashboard() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const view = pathname.split("/")[2] || "overview";
+  const titles: Record<string,string> = {overview:"Firmware BOM audit",compare:"Compare BOMs",findings:"Findings & evidence",coverage:"Scan coverage"};
   const [findings, setFindings] = useState<AuditFinding[]>(() => classifyFindings(
     parseBom(demoDeclaredBom, "declared"),
     parseBom(demoObservedBom, "observed"),
@@ -172,6 +178,7 @@ export default function BomProofDashboard() {
       setSelected(result[0]?.id ?? null);
       setScope(readScanScope(observedJson));
       setNotice("Audit complete. Files were read locally in this browser; no BOM data was uploaded.");
+      router.push("/bomproof/findings");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not read these BOM files.");
     }
@@ -222,7 +229,7 @@ export default function BomProofDashboard() {
             <div className={styles.eyebrow}>EVIDENCE-AWARE BOM VERIFICATION</div>
             <div className={styles.titleRow}>
               <div>
-                <h1>Firmware BOM audit</h1>
+                <h1>{titles[view]}</h1>
                 <p>Compare what the vendor declared with what a firmware scan actually found.</p>
               </div>
               <button className={styles.exportButton} onClick={exportReport}>
@@ -231,7 +238,7 @@ export default function BomProofDashboard() {
             </div>
           </section>
 
-          <section className={styles.uploadPanel} id="compare" aria-label="Upload BOM files">
+          {view === "compare" && <section className={styles.uploadPanel} id="compare" aria-label="Upload BOM files">
             <div className={styles.uploadIntro}>
               <div className={styles.uploadIcon}><FileArchive size={19} /></div>
               <div><h2>Start with two CycloneDX files</h2><p>Generate the firmware BOM with BomLens or EMBA, then compare it with the supplier’s declared BOM.</p></div>
@@ -273,16 +280,18 @@ export default function BomProofDashboard() {
             {error && <div className={styles.errorBox} role="alert"><X size={15} /> {error}</div>}
           </section>
 
+          }
           <div className={styles.notice} role="status"><Check size={14} /> {notice}</div>
 
-          <section className={styles.statsGrid} aria-label="Audit summary">
+          {view === "overview" && <section className={styles.statsGrid} aria-label="Audit summary">
             <Stat label="Declared components" value={declaredCount} sub="From supplier BOM" icon={<FileJson2 size={17} />} color="lime" />
             <Stat label="Observed components" value={observedCount} sub="From firmware scan" icon={<Fingerprint size={17} />} color="teal" />
             <Stat label="Version conflicts" value={conflictCount} sub="Declared and observed differ" icon={<ShieldAlert size={17} />} color="amber" />
             <Stat label="Missing from BOM" value={missingCount} sub="Observed in firmware only" icon={<FileCheck2 size={17} />} color="rose" />
           </section>
 
-          <section className={styles.signalGrid} id="coverage" aria-label="Verification and scan coverage">
+          }
+          {view === "coverage" && <section className={styles.signalGrid} id="coverage" aria-label="Verification and scan coverage">
             <article className={`${styles.signalPanel} ${styles.signalPanelPrimary}`}>
               <div className={styles.signalHeading}><span>VERIFICATION SIGNAL</span><span className={styles.signalLive}><i /> LOCAL RESULT</span></div>
               <div className={styles.signalMetric}><strong>{findings.length ? Math.round((matchedCount / findings.length) * 100) : 0}%</strong><span>exact component matches<br />across both inventories</span></div>
@@ -309,7 +318,8 @@ export default function BomProofDashboard() {
             </article>
           </section>
 
-          <section className={styles.auditPanel} id="findings">
+          }
+          {view === "findings" && <section className={styles.auditPanel} id="findings">
             <div className={styles.panelHeading}>
               <div><h2>Audit findings</h2><p>{matchedCount} components match across the two files</p></div>
               <div className={styles.summaryPill}><CheckCircle2 size={14} /> {findings.length} findings</div>
@@ -363,6 +373,8 @@ export default function BomProofDashboard() {
             </div>}
           </section>
 
+          }
+          {view === "overview" && <><div className={styles.uploadFooter}><Link href="/bomproof/compare">Compare BOMs →</Link><Link href="/bomproof/findings">Review findings →</Link><Link href="/bomproof/coverage">Review scan coverage →</Link></div>
           <section className={styles.methodStrip} id="how-it-works">
             <div><span className={styles.methodIcon}><FileCheck2 size={17} /></span><b>Compare</b><small>Declared BOM vs. scanner output</small></div>
             <ArrowRight size={15} />
@@ -370,6 +382,7 @@ export default function BomProofDashboard() {
             <ArrowRight size={15} />
             <div><span className={styles.methodIcon}><ShieldCheck size={17} /></span><b>Review uncertainty</b><small>Keep scanner blind spots visible</small></div>
           </section>
+          </>}
           <footer className={styles.footer}>BOMProof is a research prototype. Firmware scan results are best-effort and require human review.</footer>
         </div>
       </main>

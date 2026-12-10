@@ -1,5 +1,2 @@
-import BomProofDashboard from "@/components/BomProofDashboard";
-
-export default function HomePage() {
-  return <BomProofDashboard />;
-}
+import LandingPage from "./landing/landing-page";
+export default LandingPage;
