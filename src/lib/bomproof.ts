@@ -28,6 +28,7 @@ export type AuditFinding = {
   kind: FindingKind;
   declared?: BomRecord;
   observed?: BomRecord;
+  candidates?: BomRecord[];
   label: string;
   detail: string;
 };
@@ -284,6 +285,7 @@ export function classifyFindings(declared: BomRecord[], observed: BomRecord[]): 
     for (const observedIndex of groupObserved) {
       const record = observed[observedIndex];
       findings.push({ id: `review-${record.id}`, kind: "needs-review", observed: record,
+        candidates: [...groupDeclared].map((index) => declared[index]),
         label: "Identity ambiguous",
         detail: `This observed ${family(record)} component connects to multiple candidate records (${declaredNames}); no automatic pair was selected.` });
     }

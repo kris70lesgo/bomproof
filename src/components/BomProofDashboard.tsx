@@ -101,6 +101,12 @@ function reportObject(findings: AuditFinding[], scope: typeof demoScanScope, tot
       declaredVersion: finding.declared?.version ?? null,
       observedVersion: finding.observed?.version ?? null,
       purl: finding.observed?.purl || finding.declared?.purl || null,
+      candidateDeclarations: finding.candidates?.map((candidate) => ({
+        name: candidate.name,
+        version: candidate.version,
+        purl: candidate.purl || null,
+        cpe: candidate.cpe || null,
+      })) ?? [],
       evidence: finding.observed?.evidence ?? [],
       evidenceGrade: finding.observed?.evidenceGrade || null,
       detail: finding.detail,
@@ -135,6 +141,7 @@ export default function BomProofDashboard() {
   const missingCount = useMemo(() => findings.filter((row) => row.kind === "missing-from-declaration").length, [findings]);
   const conflictCount = useMemo(() => findings.filter((row) => row.kind === "version-conflict").length, [findings]);
   const declaredOnlyCount = useMemo(() => findings.filter((row) => row.kind === "declared-only").length, [findings]);
+  const reviewCount = useMemo(() => findings.filter((row) => row.kind === "needs-review").length, [findings]);
   const selectedFinding = findings.find((finding) => finding.id === selected) ?? findings[0];
 
   const visibleFindings = useMemo(() => findings.filter((finding) => {
@@ -364,23 +371,26 @@ export default function BomProofDashboard() {
             <Stat label="Observed components" value={componentTotals.observed} sub="From firmware scan" icon={<Fingerprint size={17} />} color="teal" />
             <Stat label="Version conflicts" value={conflictCount} sub="Declared and observed differ" icon={<ShieldAlert size={17} />} color="amber" />
             <Stat label="Missing from BOM" value={missingCount} sub="Observed in firmware only" icon={<FileCheck2 size={17} />} color="rose" />
+            <Stat label="Needs review" value={reviewCount} sub="Identity or version uncertain" icon={<CircleHelp size={17} />} color="teal" />
           </section>
 
           <section className={styles.signalGrid} id="coverage" aria-label="Verification and scan coverage">
             <article className={`${styles.signalPanel} ${styles.signalPanelPrimary}`}>
               <div className={styles.signalHeading}><span>VERIFICATION SIGNAL</span><span className={styles.signalLive}><i /> LOCAL RESULT</span></div>
               <div className={styles.signalMetric}><strong>{findings.length ? Math.round((matchedCount / findings.length) * 100) : 0}%</strong><span>exact component matches<br />across both inventories</span></div>
-              <div className={styles.signalTrack} role="img" aria-label={`${matchedCount} matched, ${conflictCount} version conflicts, ${missingCount} missing from declaration, ${declaredOnlyCount} not observed`}>
+              <div className={styles.signalTrack} role="img" aria-label={`${matchedCount} matched, ${conflictCount} version conflicts, ${missingCount} missing from declaration, ${declaredOnlyCount} not observed, ${reviewCount} need review`}>
                 <span className={styles.trackMatch} style={{ width: `${findings.length ? (matchedCount / findings.length) * 100 : 0}%` }} />
                 <span className={styles.trackConflict} style={{ width: `${findings.length ? (conflictCount / findings.length) * 100 : 0}%` }} />
                 <span className={styles.trackMissing} style={{ width: `${findings.length ? (missingCount / findings.length) * 100 : 0}%` }} />
                 <span className={styles.trackDeclared} style={{ width: `${findings.length ? (declaredOnlyCount / findings.length) * 100 : 0}%` }} />
+                <span className={styles.trackReview} style={{ width: `${findings.length ? (reviewCount / findings.length) * 100 : 0}%` }} />
               </div>
               <div className={styles.signalLegend}>
                 <span><i className={styles.legendMatch} /> Matched <b>{matchedCount}</b></span>
                 <span><i className={styles.legendConflict} /> Conflict <b>{conflictCount}</b></span>
                 <span><i className={styles.legendMissing} /> Missing <b>{missingCount}</b></span>
                 <span><i className={styles.legendDeclared} /> Not observed <b>{declaredOnlyCount}</b></span>
+                <span><i className={styles.legendReview} /> Needs review <b>{reviewCount}</b></span>
               </div>
             </article>
             <article className={`${styles.signalPanel} ${styles.coveragePanel}`}>
@@ -395,7 +405,7 @@ export default function BomProofDashboard() {
 
           <section className={styles.auditPanel} id="findings">
             <div className={styles.panelHeading}>
-              <div><h2>Audit findings</h2><p>{matchedCount} components match across the two files</p></div>
+              <div><h2>Audit findings</h2><p>{matchedCount} verified matches · {reviewCount} need human review</p></div>
               <div className={styles.summaryPill}><CheckCircle2 size={14} /> {findings.length} findings</div>
             </div>
             <div className={styles.filterBar}>
@@ -440,9 +450,17 @@ export default function BomProofDashboard() {
               <div className={styles.evidenceHeading}><div><span className={styles.evidenceEyebrow}><Fingerprint size={14} /> EVIDENCE DETAIL</span><h3>{nameFor(selectedFinding)}</h3></div><StatusBadge kind={selectedFinding.kind} /></div>
               <p className={styles.evidenceSummary}>{selectedFinding.detail}</p>
               <div className={styles.evidenceColumns}>
-                <EvidenceColumn title="Vendor declaration" record={selectedFinding.declared} empty="No matching entry in the declared BOM." />
+                <EvidenceColumn title="Vendor declaration" record={selectedFinding.declared} empty={selectedFinding.candidates?.length ? "No single declaration was selected; see the candidates below." : "No matching entry in the declared BOM."} />
                 <EvidenceColumn title="Firmware observation" record={selectedFinding.observed} empty="No matching component was detected by the scan." />
               </div>
+              {Boolean(selectedFinding.candidates?.length) && <div className={styles.candidatePanel}>
+                <h4>Candidate declarations · {selectedFinding.candidates!.length}</h4>
+                <p>These entries share one or more identity signals with this observation. BOMProof leaves the match unresolved.</p>
+                <ul>{selectedFinding.candidates!.map((candidate) => <li key={candidate.id}>
+                  <span><b>{candidate.name}</b><small>{candidate.purl || candidate.cpe || candidate.type}</small></span>
+                  <code>{candidate.version}</code>
+                </li>)}</ul>
+              </div>}
               <div className={styles.scopeNote}><CircleHelp size={15} /><span><b>Scan scope:</b> {scope.unknownBytesPercent} of firmware bytes are unknown; {scope.encryptedRegions} marked encrypted. {scope.excludedFileRecords ? `${scope.excludedFileRecords} file-level records excluded from package matching. ` : ""}“Not observed” needs review before it is treated as a confirmed BOM error.</span></div>
             </div>}
           </section>

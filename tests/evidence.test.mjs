@@ -56,6 +56,8 @@ test('Ambiguous duplicate declarations require review',()=>{
  const rows=classify([{name:'openssl',version:'3.0.0'},{name:'openssl',version:'3.0.0'}],[{name:'openssl',version:'3.0.0'}]);
  assert.equal(rows[0].kind,'needs-review');
  assert.match(rows[0].detail,/multiple candidate records/);
+ assert.equal(rows[0].candidates.length,2);
+ assert.deepEqual(rows[0].candidates.map(candidate=>candidate.source),['declared','declared']);
 });
 test('Different component families cannot match by name',()=>{
  const rows=classify([{name:'edge-model',type:'library',version:'1'}],[{name:'edge-model',type:'machine-learning-model',version:'1'}]);
