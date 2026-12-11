@@ -238,8 +238,12 @@ export default function BomProofDashboard() {
     const link = document.createElement("a");
     link.href = url;
     link.download = "bomproof-audit.json";
+    document.body.appendChild(link);
     link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+      link.remove();
+    }, 1000);
   }
 
   // The firmware scanner records these as CycloneDX properties on the root firmware component.
