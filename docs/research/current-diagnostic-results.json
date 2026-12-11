@@ -1,6 +1,6 @@
 {
   "purpose": "Diagnostic regression probes only; not representative research metrics.",
-  "passed": 1,
+  "passed": 4,
   "total": 4,
   "probes": [
     {
@@ -10,17 +10,17 @@
     },
     {
       "name": "conflicting-package-identities",
-      "pass": false,
+      "pass": true,
       "expected": "Do not verify different package ecosystems by display name."
     },
     {
       "name": "unknown-version",
-      "pass": false,
+      "pass": true,
       "expected": "Do not count an unknown version as full verification."
     },
     {
       "name": "name-normalization-collision",
-      "pass": false,
+      "pass": true,
       "expected": "Do not automatically verify punctuation-colliding names."
     }
   ]

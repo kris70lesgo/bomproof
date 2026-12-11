@@ -30,6 +30,7 @@ import {
   demoObservedBom,
   demoScanScope,
   parseBom,
+  parseAuditBom,
   type AuditFinding,
   type BomRecord,
   type FindingKind,
@@ -54,7 +55,7 @@ const STATUS_LABELS: Record<Status, string> = {
   "version-conflict": "Version conflict",
   "missing-from-declaration": "Missing from BOM",
   "declared-only": "Not observed",
-  "needs-review": "Version unverified",
+  "needs-review": "Needs review",
 };
 
 function familyOf(record: BomRecord | undefined): Family {
@@ -76,7 +77,7 @@ function nameFor(finding: AuditFinding) {
 }
 
 function versionLine(finding: AuditFinding) {
-  if (finding.kind === "version-conflict") {
+  if (finding.declared && finding.observed && finding.declared.version !== finding.observed.version) {
     return `${finding.declared?.version ?? "?"} → ${finding.observed?.version ?? "?"}`;
   }
   return finding.observed?.version ?? finding.declared?.version ?? "Version unknown";
@@ -86,13 +87,14 @@ function recordFor(finding: AuditFinding) {
   return finding.observed ?? finding.declared;
 }
 
-function reportObject(findings: AuditFinding[], scope: typeof demoScanScope) {
+function reportObject(findings: AuditFinding[], scope: typeof demoScanScope, totals: { declared: number; observed: number }) {
   return {
     tool: "BOMProof",
     reportVersion: 1,
     generatedAt: new Date().toISOString(),
     interpretation: "A missing observation is not proof that a declared item is absent; review scan coverage and evidence.",
     scanScope: scope,
+    totals,
     findings: findings.map((finding) => ({
       status: finding.kind,
       component: nameFor(finding),
@@ -117,6 +119,7 @@ export default function BomProofDashboard() {
     parseBom(demoDeclaredBom, "declared"),
     parseBom(demoObservedBom, "observed"),
   ));
+  const [componentTotals, setComponentTotals] = useState({ declared: 6, observed: 5 });
   const [scope, setScope] = useState(demoScanScope);
   const [declaredFile, setDeclaredFile] = useState<File | null>(null);
   const [observedFile, setObservedFile] = useState<File | null>(null);
@@ -125,11 +128,9 @@ export default function BomProofDashboard() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("Demo audit loaded. Upload your own CycloneDX files to inspect a real comparison.");
+  const [notice, setNotice] = useState("Illustrative demo data is loaded. These records are synthetic; use the public OpenWrt case or upload CycloneDX files for a real comparison.");
   const [dropzoneKey, setDropzoneKey] = useState(0);
 
-  const declaredCount = useMemo(() => findings.filter((row) => row.declared).length, [findings]);
-  const observedCount = useMemo(() => findings.filter((row) => row.observed).length, [findings]);
   const matchedCount = useMemo(() => findings.filter((row) => row.kind === "matched").length, [findings]);
   const missingCount = useMemo(() => findings.filter((row) => row.kind === "missing-from-declaration").length, [findings]);
   const conflictCount = useMemo(() => findings.filter((row) => row.kind === "version-conflict").length, [findings]);
@@ -152,6 +153,7 @@ export default function BomProofDashboard() {
     const right = parseBom(demoObservedBom, "observed");
     const result = classifyFindings(left, right);
     setFindings(result);
+    setComponentTotals({ declared: left.length, observed: right.length });
     setScope(demoScanScope);
     setDeclaredFile(null);
     setObservedFile(null);
@@ -161,7 +163,39 @@ export default function BomProofDashboard() {
     setStatus("all");
     setQuery("");
     setError("");
-    setNotice("Demo audit loaded. The sample contains a version conflict, an undeclared component, and a scan-scope warning.");
+    setNotice("Illustrative demo data loaded. These synthetic records show a version conflict, an undeclared component, and a scan-scope warning.");
+  }
+
+  async function loadOpenWrtCase() {
+    setError("");
+    try {
+      const [declaredResponse, observedResponse] = await Promise.all([
+        fetch("/samples/openwrt-24.10.4-vendor.bom.cdx.json"),
+        fetch("/samples/openwrt-24.10.4-observed-bom.cdx.json"),
+      ]);
+      if (!declaredResponse.ok || !observedResponse.ok) throw new Error("The bundled OpenWrt sample files could not be loaded.");
+      const [declaredJson, observedJson] = await Promise.all([declaredResponse.json(), observedResponse.json()]);
+      const declaredAudit = parseAuditBom(declaredJson, "declared");
+      const observedAudit = parseAuditBom(observedJson, "observed");
+      if (!declaredAudit.records.length || !observedAudit.records.length) throw new Error("The public OpenWrt sample did not contain comparable components.");
+      const result = classifyFindings(declaredAudit.records, observedAudit.records);
+      setFindings(result);
+      setComponentTotals({ declared: declaredAudit.records.length, observed: observedAudit.records.length });
+      setScope({ ...readScanScope(observedJson), excludedFileRecords: declaredAudit.excludedFileRecords + observedAudit.excludedFileRecords });
+      setDeclaredFile(null);
+      setObservedFile(null);
+      setIsDemo(false);
+      setDropzoneKey((current) => current + 1);
+      setSelected(result[0]?.id ?? null);
+      setFamily("all");
+      setStatus("all");
+      setQuery("");
+      setSaveMessage("");
+      setSnapshotName("OpenWrt 24.10.4 x86/64 case study");
+      setNotice(`Public case study loaded: OpenWrt 24.10.4 x86/64. ${declaredAudit.excludedFileRecords + observedAudit.excludedFileRecords} file-level records were excluded from package matching; the source BOM and firmware scan have different coverage.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load the public OpenWrt sample.");
+    }
   }
 
   async function runAudit() {
@@ -179,14 +213,18 @@ export default function BomProofDashboard() {
         declaredFile.text().then((text) => JSON.parse(text) as unknown),
         observedFile.text().then((text) => JSON.parse(text) as unknown),
       ]);
-      const left = parseBom(declaredJson, "declared");
-      const right = parseBom(observedJson, "observed");
+      const declaredAudit = parseAuditBom(declaredJson, "declared");
+      const observedAudit = parseAuditBom(observedJson, "observed");
+      const left = declaredAudit.records;
+      const right = observedAudit.records;
       if (!left.length || !right.length) throw new Error("Both BOMs must contain at least one named component.");
       const result = classifyFindings(left, right);
       setFindings(result);
+      setComponentTotals({ declared: left.length, observed: right.length });
       setSelected(result[0]?.id ?? null);
-      setScope(readScanScope(observedJson));
-      setNotice("Audit complete. Files were read locally in this browser; no BOM data was uploaded.");
+      setScope({ ...readScanScope(observedJson), excludedFileRecords: declaredAudit.excludedFileRecords + observedAudit.excludedFileRecords });
+      const excluded = declaredAudit.excludedFileRecords + observedAudit.excludedFileRecords;
+      setNotice(`Audit complete. ${excluded} file-level entries were excluded from package matching. Files were read locally in this browser; no BOM data was uploaded.`);
       setIsDemo(false);
       setSaveMessage("");
     } catch (cause) {
@@ -195,7 +233,7 @@ export default function BomProofDashboard() {
   }
 
   function exportReport() {
-    const blob = new Blob([JSON.stringify(reportObject(findings, scope), null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(reportObject(findings, scope, componentTotals), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -213,6 +251,7 @@ export default function BomProofDashboard() {
     return {
       unknownBytesPercent: unknown ? `${unknown}%` : "Not reported",
       encryptedRegions: encrypted ? `${encrypted} region${encrypted === "1" ? "" : "s"}` : "Not reported",
+      excludedFileRecords: 0,
     };
   }
 
@@ -225,12 +264,13 @@ export default function BomProofDashboard() {
   function saveSnapshot() {
     try {
       const name = snapshotName.trim() || (isDemo ? "Demo audit" : declaredFile?.name || "Firmware audit");
-      saveAudit({id: crypto.randomUUID(), name, savedAt: new Date().toISOString(), demo:isDemo, findings, scope});
+      saveAudit({id: crypto.randomUUID(), name, savedAt: new Date().toISOString(), demo:isDemo, findings, scope, totals: componentTotals});
       setSaveMessage(`Saved “${name}” in Audit History.`);
     } catch (cause) {setSaveMessage(cause instanceof Error ? cause.message : "Could not save snapshot.");}
   }
   function openSnapshot(audit: SavedAudit) {
-    setFindings(audit.findings);setScope(audit.scope);setIsDemo(audit.demo);
+    setFindings(audit.findings);setScope({ ...demoScanScope, ...audit.scope, excludedFileRecords: audit.scope.excludedFileRecords ?? 0 });setIsDemo(audit.demo);
+    setComponentTotals(audit.totals ?? { declared: new Set(audit.findings.flatMap(f => f.declared ? [f.declared.id] : [])).size, observed: new Set(audit.findings.flatMap(f => f.observed ? [f.observed.id] : [])).size });
     setDeclaredFile(null);setObservedFile(null);setDropzoneKey(k=>k+1);
     setSelected(null);setFamily("all");setStatus("all");setQuery("");setError("");setSaveMessage("");
     setSnapshotName(audit.name);setNotice(`Opened saved audit: ${audit.name}.`);
@@ -245,8 +285,8 @@ export default function BomProofDashboard() {
           <div className={styles.breadcrumb}>WORKSPACE <span>/</span> Firmware audit</div>
           <div className={styles.topActions}>
             <span className={styles.localMode}><LockKeyhole size={13} /> LOCAL ANALYSIS</span>
-            <span className={styles.versionTag}><span /> {isDemo ? "DEMO DATA" : "UPLOADED BOMS"}</span>
-            <button className={styles.iconButton} onClick={loadDemo} aria-label="Reload demo"><Sparkles size={16} /></button>
+            <span className={styles.versionTag}><span /> {isDemo ? "ILLUSTRATIVE DATA" : declaredFile || observedFile ? "UPLOADED BOMS" : "PUBLIC CASE STUDY"}</span>
+            <button className={styles.iconButton} onClick={loadDemo} aria-label="Reload illustrative demo"><Sparkles size={16} /></button>
           </div>
         </header>
 
@@ -301,7 +341,8 @@ export default function BomProofDashboard() {
             </div>
             <div className={styles.uploadFooter}>
               <span><LockKeyhole size={13} /> Files are parsed locally. Nothing is sent to a server.</span>
-              <button onClick={loadDemo}><Sparkles size={13} /> Load sample audit</button>
+              <button onClick={() => void loadOpenWrtCase()}><Sparkles size={13} /> Load public OpenWrt case</button>
+              <button onClick={loadDemo}>Load illustrative demo</button>
             </div>
             {error && <div className={styles.errorBox} role="alert"><X size={15} /> {error}</div>}
           </section>
@@ -314,8 +355,8 @@ export default function BomProofDashboard() {
           <div className={styles.notice} role="status"><Check size={14} /> {notice}</div>
 
           <section className={styles.statsGrid} aria-label="Audit summary">
-            <Stat label="Declared components" value={declaredCount} sub="From supplier BOM" icon={<FileJson2 size={17} />} color="lime" />
-            <Stat label="Observed components" value={observedCount} sub="From firmware scan" icon={<Fingerprint size={17} />} color="teal" />
+            <Stat label="Declared components" value={componentTotals.declared} sub="From supplier BOM" icon={<FileJson2 size={17} />} color="lime" />
+            <Stat label="Observed components" value={componentTotals.observed} sub="From firmware scan" icon={<Fingerprint size={17} />} color="teal" />
             <Stat label="Version conflicts" value={conflictCount} sub="Declared and observed differ" icon={<ShieldAlert size={17} />} color="amber" />
             <Stat label="Missing from BOM" value={missingCount} sub="Observed in firmware only" icon={<FileCheck2 size={17} />} color="rose" />
           </section>
@@ -397,7 +438,7 @@ export default function BomProofDashboard() {
                 <EvidenceColumn title="Vendor declaration" record={selectedFinding.declared} empty="No matching entry in the declared BOM." />
                 <EvidenceColumn title="Firmware observation" record={selectedFinding.observed} empty="No matching component was detected by the scan." />
               </div>
-              <div className={styles.scopeNote}><CircleHelp size={15} /><span><b>Scan scope:</b> {scope.unknownBytesPercent} of firmware bytes are unknown; {scope.encryptedRegions} marked encrypted. “Not observed” needs review before it is treated as a confirmed BOM error.</span></div>
+              <div className={styles.scopeNote}><CircleHelp size={15} /><span><b>Scan scope:</b> {scope.unknownBytesPercent} of firmware bytes are unknown; {scope.encryptedRegions} marked encrypted. {scope.excludedFileRecords ? `${scope.excludedFileRecords} file-level records excluded from package matching. ` : ""}“Not observed” needs review before it is treated as a confirmed BOM error.</span></div>
             </div>}
           </section>
 

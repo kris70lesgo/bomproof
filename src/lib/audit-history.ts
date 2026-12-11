@@ -2,7 +2,8 @@ import type { AuditFinding } from "./bomproof";
 export type SavedAudit = {
   id: string; name: string; savedAt: string; demo: boolean;
   findings: AuditFinding[];
-  scope: { unknownBytesPercent: string; encryptedRegions: string };
+  scope: { unknownBytesPercent: string; encryptedRegions: string; excludedFileRecords?: number };
+  totals?: { declared: number; observed: number };
 };
 const KEY = "bomproof.audit-history.v1";
 const EVENT = "bomproof-history-change";

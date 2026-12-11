@@ -1,14 +1,14 @@
 # BOMProof research assessment and implementation plan
 
-Assessed 2026-12-10. User selected approximately one week and public open-source firmware. The published hackathon deadline is December 13 at 23:59 AoE (December 14 at 17:29 IST), earlier than a full week from this assessment. Prioritize a reproducible initial result before the deadline; do not describe later work as already submitted or evaluated.
+Assessed 2026-12-11. User selected approximately one week and public open-source firmware. The published hackathon deadline is December 13 at 23:59 AoE (December 14 at 17:29 IST), earlier than a full week from this assessment. Prioritize a reproducible result before the deadline; do not describe later work as already submitted or evaluated.
 
 ## Honest current assessment
 
-The app is a usable comparison prototype. Explorer and history improve usability but are not the research contribution. There is no representative firmware evaluation, baseline comparison, measured false-positive reduction, calibrated confidence model, or independent cryptographic/AI extraction implemented in the app. BomLens scanning is a vendored upstream integration, not an original discovery method.
+The app is a usable comparison prototype with a bundled public firmware case study and a reproducible scan script. There is still no representative multi-vendor firmware evaluation, ground-truth precision/recall result, calibrated confidence model, or independent cryptographic/AI extraction implemented in the app. BomLens scanning is a vendored upstream integration, not an original discovery method. The implementation contribution is a conservative comparison layer: it preserves standard CycloneDX evidence, uses shared structured identity for a verified match, keeps name-only and contradictory identity cases under review, abstains for ambiguous candidate groups independent of input order, and excludes file-only records from package comparison while keeping them visible in the Explorer.
 
-Direct code probes found four problems: standard evidence ignored; package identity contradictions ignored in name fallback; unknown versions counted as matches; punctuation-normalized names incorrectly merged. The first is now fixed and covered by five passing regression tests. The remaining three are preserved by scripts/diagnose-research-gaps.mjs. The current diagnostic result is not a benchmark accuracy estimate.
+Direct code probes found four problems: standard evidence ignored; package identity contradictions ignored in name fallback; unknown versions counted as matches; punctuation-normalized names incorrectly merged. These are fixed and covered by 15 focused regression tests. Additional tests check shared hash identity, name-only abstention, ambiguous groups, and file-record scope. The four diagnostic probes now pass; they are correctness checks, not benchmark accuracy estimates.
 
-Docker CLI is installed but its engine was not reachable during assessment. Syft and Trivy were not found on PATH. Scanner runs and real-firmware measurements have not been performed during this assessment.
+Docker is available. BomLens scanned the official OpenWrt 24.10.4 x86/64 root filesystem using a scanner image pinned by digest. The run emitted 677 CycloneDX component records; 487 are file-level entries and 190 package-level records are compared with the official 129-record CycloneDX BOM. The observed counts are 0 verified matches, 0 version conflicts, 109 needs-review, 81 observed-only, and 25 declared-only. Twenty-four display-name/version pairs that a naive matcher could pair are retained for review because those records share no PURL, CPE, or component hash. This is one release comparison, not a precision/recall benchmark; no false-positive reduction is measured.
 
 ## Proposed research problem
 
@@ -43,15 +43,15 @@ Ablations: remove identifier-conflict checks; remove artifact provenance rules; 
 
 ## Work schedule
 
-First: matching/evidence correctness and reproducible controlled fixtures.
-Next: crypto/model extractors and a small set of cross-BOM rules.
-Then: public firmware runs, baselines, metrics, error analysis and reproducibility package.
+Done: matcher/evidence correctness, an official OpenWrt release pair, a digest-pinned scan script, and a one-click dashboard case study.
+Next: run more independent public firmware/build targets and manually adjudicate a labeled subset before making accuracy claims.
+Then: add bounded CBOM certificate or AI-model evidence extraction only if there is time to test the extractors against controlled artifacts.
 Before deadline: freeze evaluated scope and write only supported claims.
-Remaining week: broaden dataset, external validity and robustness; do not substitute promised results for measured findings.
+Remaining time: expand the dataset and external-validity analysis; do not substitute promised results for measured findings.
 
 ## Required inputs
 
-No paid API key or physical board is required for static artifact verification. Use public firmware and model assets with compatible licenses and recorded download hashes. Start a local Docker-compatible engine for Linux scanner/build containers; alternatively use an accessible Linux runner. Actual disk/RAM and runtime needs should be measured on the selected corpus before promising a large experiment. User-provided proprietary firmware is not needed.
+No paid API key or physical board is required for static artifact verification. The current reproducible case uses a public OpenWrt release and records firmware/BOM hashes plus the BomLens container digest. No CBOM/AI asset dataset is bundled or evaluated yet. User-provided proprietary firmware is not needed.
 
 ## Sources checked
 

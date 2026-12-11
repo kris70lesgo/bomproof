@@ -25,6 +25,18 @@ The first scan may download Docker images and take several minutes. Output is wr
 
 Upload the supplier CycloneDX JSON as **Vendor-declared BOM** and the generated `*_bom.json` as **Firmware-derived BOM**.
 
+## Public firmware case study
+
+Select **Load public OpenWrt case** on the dashboard to inspect a real OpenWrt 24.10.4 x86/64 release BOM alongside a BomLens scan of its published root filesystem. This is one case study, not a representative benchmark. File-level scan entries are counted and excluded from package matching; ambiguous name-only candidates stay under review.
+
+Reproduce the case from a fresh checkout with Docker and network access:
+
+```bash
+BOMPROOF_OUTPUT_DIR="$PWD/artifacts/openwrt-rerun" ./scripts/run-openwrt-case-study.sh
+```
+
+The script verifies SHA-256 hashes for the upstream firmware, manifest, and declared BOM, runs a pinned BomLens container image, then writes a JSON comparison report. See [the case-study notes](docs/research/openwrt-case-study.md) for the counts and limitations.
+
 ## Interpretation limits
 
 The comparison supports CycloneDX JSON components and shows evidence fields included by the scanner. **Not observed** means the scanner did not report a declaration; it is not proof that the component is absent. Review firmware extraction coverage, encrypted regions, and ambiguous component identities before treating a difference as confirmed.

@@ -25,7 +25,8 @@ export function BomExplorer() {
  return <ResearchPage title="BOM Explorer" intro="Inspect a single CycloneDX inventory. Search component identities, review evidence, and spot incomplete inventory fields before you run an audit.">
  <section className="research-panel">
  <IllosUploadDropzone title="Inspect a BOM" description="Drop one CycloneDX JSON file. The inventory is read in this browser." buttonLabel="Browse inventory" accept=".json,application/json" multiple={false} onFiles={files => {if(files[0]) void load(files[0]);}} />
- <div className={s.toolbar}><button className={`${s.button} ${s.secondary}`} onClick={() => {const sample=parseBom(demoObservedBom,"observed");setRecords(sample);setFilename("Sample firmware inventory");setVersion("1.6");setSelected(null);setError("");setPage(0);setQuery("");setType("All families");}}>Load sample inventory</button><span>{filename ? `${filename} · CycloneDX ${version}` : "No inventory loaded"}</span></div>
+ <div className={s.toolbar}><button className={`${s.button} ${s.secondary}`} onClick={() => {const sample=parseBom(demoObservedBom,"observed");setRecords(sample);setFilename("Illustrative sample inventory");setVersion("1.6");setSelected(null);setError("");setPage(0);setQuery("");setType("All families");}}>Load illustrative sample</button><span>{filename ? `${filename} · CycloneDX ${version}` : "No inventory loaded"}</span></div>
+ <p>This sample is synthetic and demonstrates the explorer controls. Use the public OpenWrt case from Firmware audit for real scanner output.</p>
  {error && <p role="alert" className={s.error}>{error}</p>}
  </section>
  {records.length > 0 && <>

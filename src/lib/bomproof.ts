@@ -10,6 +10,7 @@ export type BomRecord = {
   evidence: string[];
   evidenceGrade: string;
   files: string[];
+  hashes: Array<{ alg: string; content: string }>;
   source: BomSource;
 };
 
@@ -19,6 +20,8 @@ export type FindingKind =
   | "missing-from-declaration"
   | "declared-only"
   | "needs-review";
+
+export type AuditBom = { records: BomRecord[]; excludedFileRecords: number };
 
 export type AuditFinding = {
   id: string;
@@ -136,9 +139,27 @@ export function parseBom(input: unknown, source: BomSource): BomRecord[] {
       evidence: source === "observed" ? extractEvidence(component, properties) : [],
       evidenceGrade: properties.get("bomlens:evidenceGrade") || "",
       files: filePaths,
+      hashes: (Array.isArray(component.hashes) ? component.hashes : []).flatMap((rawHash) => {
+        const hash = asObject(rawHash);
+        const alg = asText(hash?.alg).trim().toUpperCase();
+        const content = asText(hash?.content).trim().toLowerCase();
+        return alg && content ? [{ alg, content }] : [];
+      }),
       source,
     }];
   });
+}
+
+// Firmware scanners may include every extracted file in the same component
+// array as package records. File entries are useful in the Explorer, but they
+// are not package declarations and are excluded from the cross-BOM audit.
+export function parseAuditBom(input: unknown, source: BomSource): AuditBom {
+  const records = parseBom(input, source);
+  const fileRecords = records.filter((record) => record.type.toLowerCase() === "file");
+  return {
+    records: records.filter((record) => record.type.toLowerCase() !== "file"),
+    excludedFileRecords: fileRecords.length,
+  };
 }
 
 function withoutPurlVersion(purl: string): string {
@@ -160,67 +181,128 @@ function cpeProductKey(cpe: string): string {
 }
 
 
-function matchScore(left: BomRecord, right: BomRecord): number {
-  const purlLeft = left.purl ? withoutPurlVersion(left.purl).toLowerCase() : "";
-  const purlRight = right.purl ? withoutPurlVersion(right.purl).toLowerCase() : "";
-  if (purlLeft && purlRight) return purlLeft === purlRight ? 3 : 0;
+function family(record: BomRecord): string {
+  const type = record.type.toLowerCase();
+  return type === "cryptographic-asset"
+    ? "crypto"
+    : type === "machine-learning-model" || type === "ml-model"
+      ? "ai"
+      : type === "file" ? "file" : "software";
+}
+
+function hashMatchScore(left: BomRecord, right: BomRecord): number {
+  const rightHashes = new Map(right.hashes.map((hash) => [hash.alg, hash.content]));
+  const common = left.hashes.filter((hash) => rightHashes.has(hash.alg));
+  if (!common.length) return 0;
+  return common.some((hash) => rightHashes.get(hash.alg) === hash.content) ? 4 : -1;
+}
+
+function identityScore(left: BomRecord, right: BomRecord): number {
+  if (family(left) !== family(right)) return 0;
+  if (left.purl && right.purl) {
+    if (withoutPurlVersion(left.purl).toLowerCase() === withoutPurlVersion(right.purl).toLowerCase()) return 3;
+    return nameKey(left.name) === nameKey(right.name) ? -1 : 0;
+  }
+  const hashScore = hashMatchScore(left, right);
+  if (hashScore > 0) return hashScore;
+  if (hashScore < 0) return nameKey(left.name) === nameKey(right.name) ? -1 : 0;
   const cpeLeft = left.cpe ? cpeProductKey(left.cpe) : "";
   const cpeRight = right.cpe ? cpeProductKey(right.cpe) : "";
-  if (cpeLeft && cpeRight) return cpeLeft === cpeRight ? 2 : 0;
-  if (family(left) !== family(right)) return 0;
+  if (cpeLeft && cpeRight) {
+    if (cpeLeft === cpeRight) return 2;
+    return nameKey(left.name) === nameKey(right.name) ? -1 : 0;
+  }
   return nameKey(left.name) && nameKey(left.name) === nameKey(right.name) ? 1 : 0;
 }
 
-function family(record: BomRecord): string {
-  return record.type.toLowerCase() === "cryptographic-asset"
-    ? "crypto"
-    : record.type.toLowerCase() === "machine-learning-model" || record.type.toLowerCase() === "ml-model"
-      ? "ai"
-      : "software";
-}
-
 export function classifyFindings(declared: BomRecord[], observed: BomRecord[]): AuditFinding[] {
-  const usedDeclared = new Set<string>();
   const findings: AuditFinding[] = [];
+  const scores = observed.map((record) => declared.map((candidate) => identityScore(candidate, record)));
+  const visitedObserved = new Set<number>();
+  const visitedDeclared = new Set<number>();
+  const candidateObserved = new Set(scores.flatMap((row, index) => row.some((score) => score !== 0) ? [index] : []));
+  const candidateDeclared = new Set<number>();
+  scores.forEach((row) => row.forEach((score, index) => { if (score !== 0) candidateDeclared.add(index); }));
 
-  for (const record of observed) {
-    const candidates = declared.filter((candidate) => !usedDeclared.has(candidate.id))
-      .map((candidate) => ({ candidate, score: matchScore(candidate, record) }))
-      .filter((item) => item.score > 0);
-    candidates.sort((a, b) => b.score - a.score
-      || Number(b.candidate.version === record.version) - Number(a.candidate.version === record.version));
-    const best = candidates[0];
-    const tied = best ? candidates.filter(item => item.score === best.score
-      && item.candidate.version === best.candidate.version) : [];
-    const match = best && tied.length === 1 ? best.candidate : undefined;
-    if (!match) {
-      findings.push({ id: `observed-${record.id}`, kind: "missing-from-declaration", observed: record,
-        label: "Missing from declaration",
-        detail: candidates.length && tied.length > 1
-          ? `${family(record)} component has multiple equally plausible declared matches; manual identity review is required.`
-          : `${family(record)} component found in firmware evidence but absent from the declared BOM.` });
-      continue;
+  const classifyPair = (declaredIndex: number, observedIndex: number, score: number) => {
+    const match = declared[declaredIndex];
+    const record = observed[observedIndex];
+    if (score < 0) {
+      findings.push({ id: `conflict-${match.id}-${record.id}`, kind: "needs-review", declared: match, observed: record,
+        label: "Identity conflict",
+        detail: "The entries share a name but carry contradictory package identifiers or hashes; no identity match was asserted." });
+      return;
     }
-    usedDeclared.add(match.id);
     const unknownVersion = match.version === "Version unknown" || record.version === "Version unknown";
     const versionConflict = !unknownVersion && match.version !== record.version;
-    const kind: FindingKind = unknownVersion ? "needs-review" : versionConflict ? "version-conflict" : "matched";
+    const nameOnlyIdentity = score === 1;
+    const kind: FindingKind = unknownVersion || nameOnlyIdentity
+      ? "needs-review"
+      : versionConflict ? "version-conflict" : "matched";
     findings.push({ id: `pair-${match.id}-${record.id}`, kind, declared: match, observed: record,
-      label: unknownVersion ? "Version unverified" : versionConflict ? "Version conflict" : "Matched",
+      label: unknownVersion ? "Version unverified"
+        : nameOnlyIdentity ? "Name-only identity"
+          : versionConflict ? "Version conflict" : "Matched",
       detail: unknownVersion ? `Identity is a candidate match, but a version is unknown (declared: ${match.version}; observed: ${record.version}).`
-        : versionConflict ? `Declared ${match.version}; firmware evidence reports ${record.version}.`
-          : "The declared entry has a corresponding firmware finding." });
+        : nameOnlyIdentity ? `Names correspond but the records have no shared PURL, hash, or CPE; this candidate was not counted as verified${versionConflict ? `, and the versions differ (${match.version} vs ${record.version})` : ""}.`
+          : versionConflict ? `Declared ${match.version}; firmware evidence reports ${record.version}.`
+            : "The declared entry has a corresponding firmware finding with a shared structured identifier." });
+  };
+
+  // Walk connected candidate groups before assigning any pairs. This avoids
+  // making a confident result depend on the order of either uploaded BOM.
+  for (const start of candidateObserved) {
+    if (visitedObserved.has(start)) continue;
+    const groupObserved = new Set<number>();
+    const groupDeclared = new Set<number>();
+    const queue: Array<{ side: "observed" | "declared"; index: number }> = [{ side: "observed", index: start }];
+    while (queue.length) {
+      const current = queue.shift()!;
+      if (current.side === "observed") {
+        if (visitedObserved.has(current.index)) continue;
+        visitedObserved.add(current.index);
+        groupObserved.add(current.index);
+        scores[current.index].forEach((score, index) => {
+          if (score !== 0 && !visitedDeclared.has(index)) queue.push({ side: "declared", index });
+        });
+      } else {
+        if (visitedDeclared.has(current.index)) continue;
+        visitedDeclared.add(current.index);
+        groupDeclared.add(current.index);
+        scores.forEach((row, index) => {
+          if (row[current.index] !== 0 && !visitedObserved.has(index)) queue.push({ side: "observed", index });
+        });
+      }
+    }
+    if (groupObserved.size === 1 && groupDeclared.size === 1) {
+      const declaredIndex = [...groupDeclared][0];
+      const observedIndex = [...groupObserved][0];
+      classifyPair(declaredIndex, observedIndex, scores[observedIndex][declaredIndex]);
+      continue;
+    }
+    const declaredNames = [...groupDeclared].map((index) => declared[index].name).join(", ");
+    for (const observedIndex of groupObserved) {
+      const record = observed[observedIndex];
+      findings.push({ id: `review-${record.id}`, kind: "needs-review", observed: record,
+        label: "Identity ambiguous",
+        detail: `This observed ${family(record)} component connects to multiple candidate records (${declaredNames}); no automatic pair was selected.` });
+    }
   }
 
-  for (const record of declared) {
-    if (usedDeclared.has(record.id)) continue;
-    findings.push({
-      id: `declared-${record.id}`,
-      kind: "declared-only",
-      declared: record,
+  for (let index = 0; index < observed.length; index += 1) {
+    if (candidateObserved.has(index)) continue;
+    const record = observed[index];
+    findings.push({ id: `observed-${record.id}`, kind: "missing-from-declaration", observed: record,
+      label: "Missing from declaration",
+      detail: `${family(record)} component found in firmware evidence but absent from the declared BOM.` });
+  }
+
+  for (let index = 0; index < declared.length; index += 1) {
+    if (candidateDeclared.has(index)) continue;
+    const record = declared[index];
+    findings.push({ id: `declared-${record.id}`, kind: "declared-only", declared: record,
       label: "Not observed",
-      detail: "Declared in the BOM but not found by the firmware scan. This may be a scan limitation; review evidence coverage before treating it as an error.",
-    });
+      detail: "Declared in the BOM but not found by the firmware scan. This may be a scan limitation; review evidence coverage before treating it as an error." });
   }
 
   const order: Record<FindingKind, number> = {
@@ -266,7 +348,7 @@ export const demoObservedBom = {
     { "bom-ref": "obs-openSSL", type: "library", name: "OpenSSL", version: "1.1.1w", purl: "pkg:generic/openssl@1.1.1w", properties: [{ name: "bomlens:evidenceGrade", value: "high" }, { name: "bomlens:identifiedBy", value: "ELF SONAME and package metadata" }], evidence: [{ methods: [{ technique: "binary-analysis", value: "libssl.so.1.1", confidence: "high" }] }] },
     { "bom-ref": "obs-dropbear", type: "library", name: "Dropbear", version: "2020.81", purl: "pkg:generic/dropbear@2020.81", properties: [{ name: "bomlens:evidenceGrade", value: "high" }], evidence: [{ methods: [{ technique: "package-manager", value: "opkg status" }] }] },
     { "bom-ref": "obs-busybox", type: "library", name: "BusyBox", version: "1.35.0", purl: "pkg:generic/busybox@1.35.0", properties: [{ name: "bomlens:evidenceGrade", value: "medium" }, { name: "bomlens:identifiedBy", value: "version string" }] },
-    { "bom-ref": "obs-key", type: "cryptographic-asset", name: "Embedded RSA private key", version: "2048-bit", cryptoProperties: { assetType: "related-crypto-material", oid: "" }, evidence: [{ methods: [{ technique: "file-analysis", value: "/etc/ssl/device.key" }] }] },
+    { "bom-ref": "obs-key", type: "cryptographic-asset", name: "Illustrative RSA key metadata", version: "2048-bit", cryptoProperties: { assetType: "related-crypto-material", oid: "" }, evidence: [{ methods: [{ technique: "file-analysis", value: "/demo/keys/device.pem" }] }] },
     { "bom-ref": "obs-model", type: "machine-learning-model", name: "EdgeSmokeNet", version: "2.1", purl: "pkg:generic/edgesmokenet@2.1", evidence: [{ methods: [{ technique: "model-metadata", value: "/usr/share/models/smoke.onnx" }] }] },
   ],
 };
@@ -274,4 +356,5 @@ export const demoObservedBom = {
 export const demoScanScope = {
   unknownBytesPercent: "8.4%",
   encryptedRegions: "1 region",
+  excludedFileRecords: 0,
 };
