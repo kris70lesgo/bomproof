@@ -8,7 +8,7 @@ The app is a usable comparison prototype with a bundled public firmware case stu
 
 Direct code probes found four problems: standard evidence ignored; package identity contradictions ignored in name fallback; unknown versions counted as matches; punctuation-normalized names incorrectly merged. These are fixed and covered by 15 focused regression tests. Additional tests check shared hash identity, name-only abstention, ambiguous groups, and file-record scope. The four diagnostic probes now pass; they are correctness checks, not benchmark accuracy estimates.
 
-Docker is available. BomLens scanned the official OpenWrt 24.10.4 x86/64 root filesystem using a scanner image pinned by digest. The run emitted 677 CycloneDX component records; 487 are file-level entries and 190 package-level records are compared with the official 129-record CycloneDX BOM. The observed counts are 0 verified matches, 0 version conflicts, 109 needs-review, 81 observed-only, and 25 declared-only. Twenty-four display-name/version pairs that a naive matcher could pair are retained for review because those records share no PURL, CPE, or component hash. This is one release comparison, not a precision/recall benchmark; no false-positive reduction is measured.
+Docker is available. BomLens scanned the official OpenWrt 24.10.4 and 25.12.0 x86/64 root filesystems using a scanner image pinned by digest. Both runs, counts, pinned input hashes, and interpretation limits are documented in [the public case-study report](openwrt-case-study.md). They provide a repeatability exercise over two releases of the same vendor/target, not a representative benchmark. No precision/recall or false-positive reduction is measured.
 
 ## Proposed research problem
 
@@ -29,7 +29,7 @@ Candidate contribution: a provenance-preserving verification layer that joins so
 
 ## Dataset and experiment design
 
-Use two layers. Controlled artifacts provide known content; public firmware provides realistic scanner behavior. Public OpenWrt or Buildroot images with matching package manifests are candidates to inspect, not datasets already collected. Manifests are reference evidence for packages, not perfect ground truth for statically linked libraries, overlays, keys or models. Build our own small edge gateway filesystem with known software, fixture certificates and a small public ONNX model for cross-BOM ground truth. Label that controlled fixture clearly as a constructed system.
+Next evaluation layer: use a controlled fixture with known packages and artifacts as ground-truth evidence alongside public firmware for realistic scanner behavior. Package manifests are reference evidence, not perfect ground truth for statically linked libraries, overlays, keys or models. Any constructed edge-gateway fixture should be explicitly labeled as constructed and kept separate from public-device results.
 
 Create reproducible mutations: missing declaration, wrong version, conflicting PURL ecosystem/namespace, duplicate names/versions, missing certificate, weak fixture key, expired fixture certificate, wrong model hash, missing model metadata, runtime dependency mismatch, and incomplete extraction. Distinguish declaration corruption from scanner misses. Keep non-issues and ambiguous cases as negative controls. Use only synthetic/public test keys.
 
@@ -43,7 +43,7 @@ Ablations: remove identifier-conflict checks; remove artifact provenance rules; 
 
 ## Work schedule
 
-Done: matcher/evidence correctness, an official OpenWrt release pair, a digest-pinned scan script, and a one-click dashboard case study.
+Done: matcher/evidence correctness, two official OpenWrt release pairs, a digest-pinned scan script, and one-click dashboard case studies. Still needed for stronger research claims: controlled ground-truth data, independent device families/vendors, and validated security outcomes.
 Next: run more independent public firmware/build targets and manually adjudicate a labeled subset before making accuracy claims.
 Then: add bounded CBOM certificate or AI-model evidence extraction only if there is time to test the extractors against controlled artifacts.
 Before deadline: freeze evaluated scope and write only supported claims.

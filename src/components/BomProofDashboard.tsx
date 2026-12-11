@@ -166,12 +166,12 @@ export default function BomProofDashboard() {
     setNotice("Illustrative demo data loaded. These synthetic records show a version conflict, an undeclared component, and a scan-scope warning.");
   }
 
-  async function loadOpenWrtCase() {
+  async function loadOpenWrtCase(version: "24.10.4" | "25.12.0") {
     setError("");
     try {
       const [declaredResponse, observedResponse] = await Promise.all([
-        fetch("/samples/openwrt-24.10.4-vendor.bom.cdx.json"),
-        fetch("/samples/openwrt-24.10.4-observed-bom.cdx.json"),
+        fetch(`/samples/openwrt-${version}-vendor.bom.cdx.json`),
+        fetch(`/samples/openwrt-${version}-observed-bom.cdx.json`),
       ]);
       if (!declaredResponse.ok || !observedResponse.ok) throw new Error("The bundled OpenWrt sample files could not be loaded.");
       const [declaredJson, observedJson] = await Promise.all([declaredResponse.json(), observedResponse.json()]);
@@ -191,8 +191,8 @@ export default function BomProofDashboard() {
       setStatus("all");
       setQuery("");
       setSaveMessage("");
-      setSnapshotName("OpenWrt 24.10.4 x86/64 case study");
-      setNotice(`Public case study loaded: OpenWrt 24.10.4 x86/64. ${declaredAudit.excludedFileRecords + observedAudit.excludedFileRecords} file-level records were excluded from package matching; the source BOM and firmware scan have different coverage.`);
+      setSnapshotName(`OpenWrt ${version} x86/64 case study`);
+      setNotice(`Public case study loaded: OpenWrt ${version} x86/64. ${declaredAudit.excludedFileRecords + observedAudit.excludedFileRecords} file-level records were excluded from package matching; the source BOM and firmware scan have different coverage.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load the public OpenWrt sample.");
     }
@@ -239,7 +239,7 @@ export default function BomProofDashboard() {
     link.href = url;
     link.download = "bomproof-audit.json";
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   // The firmware scanner records these as CycloneDX properties on the root firmware component.
@@ -341,7 +341,8 @@ export default function BomProofDashboard() {
             </div>
             <div className={styles.uploadFooter}>
               <span><LockKeyhole size={13} /> Files are parsed locally. Nothing is sent to a server.</span>
-              <button onClick={() => void loadOpenWrtCase()}><Sparkles size={13} /> Load public OpenWrt case</button>
+              <button onClick={() => void loadOpenWrtCase("24.10.4")}><Sparkles size={13} /> Load OpenWrt 24.10.4 case</button>
+              <button onClick={() => void loadOpenWrtCase("25.12.0")}><Sparkles size={13} /> Load OpenWrt 25.12.0 case</button>
               <button onClick={loadDemo}>Load illustrative demo</button>
             </div>
             {error && <div className={styles.errorBox} role="alert"><X size={15} /> {error}</div>}

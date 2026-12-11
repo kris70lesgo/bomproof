@@ -27,15 +27,16 @@ Upload the supplier CycloneDX JSON as **Vendor-declared BOM** and the generated 
 
 ## Public firmware case study
 
-Select **Load public OpenWrt case** on the dashboard to inspect a real OpenWrt 24.10.4 x86/64 release BOM alongside a BomLens scan of its published root filesystem. This is one case study, not a representative benchmark. File-level scan entries are counted and excluded from package matching; ambiguous name-only candidates stay under review.
+Select **Load OpenWrt 24.10.4 case** or **Load OpenWrt 25.12.0 case** on the dashboard to inspect a public release BOM alongside a BomLens scan of its published root filesystem. The two runs cover the same vendor and x86/64 target, so they are repeatable case studies rather than a representative benchmark. File-level scan entries are counted and excluded from package matching; ambiguous name-only candidates stay under review.
 
 Reproduce the case from a fresh checkout with Docker and network access:
 
 ```bash
-BOMPROOF_OUTPUT_DIR="$PWD/artifacts/openwrt-rerun" ./scripts/run-openwrt-case-study.sh
+BOMPROOF_OUTPUT_DIR="$PWD/artifacts/openwrt-24.10.4-rerun" ./scripts/run-openwrt-case-study.sh 24.10.4
+BOMPROOF_OUTPUT_DIR="$PWD/artifacts/openwrt-25.12.0-rerun" ./scripts/run-openwrt-case-study.sh 25.12.0
 ```
 
-The script verifies SHA-256 hashes for the upstream firmware, manifest, and declared BOM, runs a pinned BomLens container image, then writes a JSON comparison report. See [the case-study notes](docs/research/openwrt-case-study.md) for the counts and limitations.
+The script verifies SHA-256 hashes for the upstream firmware, manifest, and declared BOM, runs a pinned BomLens container image, then writes a JSON comparison report. See [the case-study notes](docs/research/openwrt-case-study.md) for counts, hashes, and limitations.
 
 ## Interpretation limits
 
