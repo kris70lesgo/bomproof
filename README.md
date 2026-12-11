@@ -44,6 +44,18 @@ The comparison supports CycloneDX JSON components and shows evidence fields incl
 
 The prototype does not independently discover cryptographic usage or AI models from firmware; those findings depend on the upstream scanner's output. The sample audit is illustrative, not measured evaluation data.
 
+## Run checks
+
+Run the parser, matcher, and bundled public-sample regression tests with:
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+The tests check component identity and evidence handling, plus the expected comparison counts for both bundled OpenWrt cases. They are not a general firmware accuracy benchmark.
+
 ## Upstream
 
 - [BomLens](https://github.com/sktelecom/bomlens) scans firmware and emits CycloneDX SBOMs. BOMProof adds the declared-versus-observed comparison layer.
