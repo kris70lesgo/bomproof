@@ -54,6 +54,7 @@ const STATUS_LABELS: Record<Status, string> = {
   "version-conflict": "Version conflict",
   "missing-from-declaration": "Missing from BOM",
   "declared-only": "Not observed",
+  "needs-review": "Version unverified",
 };
 
 function familyOf(record: BomRecord | undefined): Family {
@@ -65,7 +66,7 @@ function familyOf(record: BomRecord | undefined): Family {
 
 function iconFor(kind: FindingKind) {
   if (kind === "matched") return <CheckCircle2 size={16} />;
-  if (kind === "version-conflict") return <ShieldAlert size={16} />;
+  if (kind === "version-conflict" || kind === "needs-review") return <ShieldAlert size={16} />;
   if (kind === "missing-from-declaration") return <FileCheck2 size={16} />;
   return <CircleHelp size={16} />;
 }
@@ -420,7 +421,7 @@ function Stat({ label, value, sub, icon, color }: { label: string; value: number
 }
 
 function StatusBadge({ kind }: { kind: FindingKind }) {
-  const className = kind === "matched" ? styles.badgeMatched : kind === "version-conflict" ? styles.badgeConflict : kind === "missing-from-declaration" ? styles.badgeMissing : styles.badgeDeclared;
+  const className = kind === "matched" ? styles.badgeMatched : kind === "version-conflict" ? styles.badgeConflict : kind === "missing-from-declaration" ? styles.badgeMissing : kind === "needs-review" ? styles.badgeConflict : styles.badgeDeclared;
   const label = kind === "missing-from-declaration" ? "Missing from BOM" : kind === "declared-only" ? "Not observed" : STATUS_LABELS[kind];
   return <span className={`${styles.statusBadge} ${className}`}>{iconFor(kind)}{label}</span>;
 }

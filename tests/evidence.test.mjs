@@ -27,3 +27,26 @@ test('Absent or malformed evidence does not crash parsing',()=>{
   const record=component(evidence);assert.deepEqual(record.evidence,[]);assert.deepEqual(record.files,[]);
  }
 });
+import {classifyFindings} from '../src/lib/bomproof.ts';
+const classify=(declared,observed)=>classifyFindings(parseBom({bomFormat:'CycloneDX',components:declared},'declared'),parseBom({bomFormat:'CycloneDX',components:observed},'observed'));
+test('Conflicting PURL ecosystems never fall back to equal display names',()=>{
+ const rows=classify([{name:'core',version:'1',purl:'pkg:npm/core@1'}],[{name:'core',version:'1',purl:'pkg:pypi/core@1'}]);
+ assert.equal(rows.some(row=>row.kind==='matched'),false);
+});
+test('Unknown versions produce a review state, not a verified match',()=>{
+ const rows=classify([{name:'openssl',version:'3.0.0'}],[{name:'openssl'}]);
+ assert.equal(rows[0].kind,'needs-review');
+});
+test('Punctuation differences do not create a name identity match',()=>{
+ const rows=classify([{name:'a-b',version:'1'}],[{name:'ab',version:'1'}]);
+ assert.equal(rows.some(row=>row.kind==='matched'),false);
+});
+test('Ambiguous duplicate declarations require review',()=>{
+ const rows=classify([{name:'openssl',version:'3.0.0'},{name:'openssl',version:'3.0.0'}],[{name:'openssl',version:'3.0.0'}]);
+ assert.equal(rows[0].kind,'missing-from-declaration');
+ assert.match(rows[0].detail,/multiple equally plausible/);
+});
+test('Different component families cannot match by name',()=>{
+ const rows=classify([{name:'edge-model',type:'library',version:'1'}],[{name:'edge-model',type:'machine-learning-model',version:'1'}]);
+ assert.equal(rows.some(row=>row.kind==='matched'),false);
+});

@@ -17,7 +17,8 @@ export type FindingKind =
   | "matched"
   | "version-conflict"
   | "missing-from-declaration"
-  | "declared-only";
+  | "declared-only"
+  | "needs-review";
 
 export type AuditFinding = {
   id: string;
@@ -146,7 +147,7 @@ function withoutPurlVersion(purl: string): string {
 }
 
 function nameKey(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return name.toLowerCase().trim().replace(/\s+/g, " ");
 }
 
 function cpeProductKey(cpe: string): string {
@@ -158,21 +159,16 @@ function cpeProductKey(cpe: string): string {
   return cpe.toLowerCase();
 }
 
-function identityKeys(record: BomRecord): string[] {
-  const keys = [
-    record.purl ? `purl:${withoutPurlVersion(record.purl).toLowerCase()}` : "",
-    record.cpe ? `cpe:${cpeProductKey(record.cpe)}` : "",
-    nameKey(record.name) ? `name:${nameKey(record.name)}` : "",
-  ];
-  return keys.filter(Boolean);
-}
 
 function matchScore(left: BomRecord, right: BomRecord): number {
-  const leftKeys = new Set(identityKeys(left));
-  const rightKeys = identityKeys(right);
-  if (leftKeys.has(rightKeys.find((key) => key.startsWith("purl:")) ?? "")) return 3;
-  if (leftKeys.has(rightKeys.find((key) => key.startsWith("cpe:")) ?? "")) return 2;
-  return leftKeys.has(`name:${nameKey(right.name)}`) ? 1 : 0;
+  const purlLeft = left.purl ? withoutPurlVersion(left.purl).toLowerCase() : "";
+  const purlRight = right.purl ? withoutPurlVersion(right.purl).toLowerCase() : "";
+  if (purlLeft && purlRight) return purlLeft === purlRight ? 3 : 0;
+  const cpeLeft = left.cpe ? cpeProductKey(left.cpe) : "";
+  const cpeRight = right.cpe ? cpeProductKey(right.cpe) : "";
+  if (cpeLeft && cpeRight) return cpeLeft === cpeRight ? 2 : 0;
+  if (family(left) !== family(right)) return 0;
+  return nameKey(left.name) && nameKey(left.name) === nameKey(right.name) ? 1 : 0;
 }
 
 function family(record: BomRecord): string {
@@ -188,36 +184,32 @@ export function classifyFindings(declared: BomRecord[], observed: BomRecord[]): 
   const findings: AuditFinding[] = [];
 
   for (const record of observed) {
-    const match = declared
-      .filter((candidate) => !usedDeclared.has(candidate.id))
+    const candidates = declared.filter((candidate) => !usedDeclared.has(candidate.id))
       .map((candidate) => ({ candidate, score: matchScore(candidate, record) }))
-      .filter((item) => item.score > 0)
-      .sort((left, right) => right.score - left.score
-        || Number(right.candidate.version === record.version) - Number(left.candidate.version === record.version))[0]?.candidate;
+      .filter((item) => item.score > 0);
+    candidates.sort((a, b) => b.score - a.score
+      || Number(b.candidate.version === record.version) - Number(a.candidate.version === record.version));
+    const best = candidates[0];
+    const tied = best ? candidates.filter(item => item.score === best.score
+      && item.candidate.version === best.candidate.version) : [];
+    const match = best && tied.length === 1 ? best.candidate : undefined;
     if (!match) {
-      findings.push({
-        id: `observed-${record.id}`,
-        kind: "missing-from-declaration",
-        observed: record,
+      findings.push({ id: `observed-${record.id}`, kind: "missing-from-declaration", observed: record,
         label: "Missing from declaration",
-        detail: `${family(record)} component found in firmware evidence but absent from the declared BOM.`,
-      });
+        detail: candidates.length && tied.length > 1
+          ? `${family(record)} component has multiple equally plausible declared matches; manual identity review is required.`
+          : `${family(record)} component found in firmware evidence but absent from the declared BOM.` });
       continue;
     }
     usedDeclared.add(match.id);
-    const versionConflict = match.version !== "Version unknown"
-      && record.version !== "Version unknown"
-      && match.version !== record.version;
-    findings.push({
-      id: `pair-${match.id}-${record.id}`,
-      kind: versionConflict ? "version-conflict" : "matched",
-      declared: match,
-      observed: record,
-      label: versionConflict ? "Version conflict" : "Matched",
-      detail: versionConflict
-        ? `Declared ${match.version}; firmware evidence reports ${record.version}.`
-        : "The declared entry has a corresponding firmware finding.",
-    });
+    const unknownVersion = match.version === "Version unknown" || record.version === "Version unknown";
+    const versionConflict = !unknownVersion && match.version !== record.version;
+    const kind: FindingKind = unknownVersion ? "needs-review" : versionConflict ? "version-conflict" : "matched";
+    findings.push({ id: `pair-${match.id}-${record.id}`, kind, declared: match, observed: record,
+      label: unknownVersion ? "Version unverified" : versionConflict ? "Version conflict" : "Matched",
+      detail: unknownVersion ? `Identity is a candidate match, but a version is unknown (declared: ${match.version}; observed: ${record.version}).`
+        : versionConflict ? `Declared ${match.version}; firmware evidence reports ${record.version}.`
+          : "The declared entry has a corresponding firmware finding." });
   }
 
   for (const record of declared) {
@@ -236,6 +228,7 @@ export function classifyFindings(declared: BomRecord[], observed: BomRecord[]): 
     "version-conflict": 1,
     "declared-only": 2,
     matched: 3,
+    "needs-review": 2,
   };
   return findings.sort((a, b) => order[a.kind] - order[b.kind]);
 }
