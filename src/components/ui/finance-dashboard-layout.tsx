@@ -14,7 +14,6 @@ const overviewItems: NavItemType[] = [
       { label: "Firmware audit", href: "/bomproof", icon: HomeLine },
       {label:"BOM Explorer",href:"/bomproof/explorer",icon:PieChart03},
       {label:"Audit History",href:"/bomproof/history",icon:BarChartSquare02},
-      {label:"Home",href:"/",icon:HomeLine},
     ],
   },
 ];

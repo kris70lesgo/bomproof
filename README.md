@@ -29,6 +29,8 @@ Upload the supplier CycloneDX JSON as **Vendor-declared BOM** and the generated 
 
 Select **Load OpenWrt 24.10.4 case** or **Load OpenWrt 25.12.0 case** on the dashboard to inspect a public release BOM alongside a BomLens scan of its published root filesystem. The two runs cover the same vendor and x86/64 target, so they are repeatable case studies rather than a representative benchmark. File-level scan entries are counted and excluded from package matching; ambiguous name-only candidates stay under review.
 
+The dashboard and BOM Explorer also group recognizable crypto and TLS packages, such as mbedTLS and kernel crypto modules, under **Crypto related**. This name and identifier based view surfaces real inventory and scanner paths; it does not claim that a component is actively used or assess cryptographic algorithms, configuration, or vulnerabilities. CycloneDX `cryptographic-asset` records are shown in the same view when present.
+
 Reproduce the case from a fresh checkout with Docker and network access:
 
 ```bash

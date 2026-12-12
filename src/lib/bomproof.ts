@@ -11,6 +11,13 @@ export type BomRecord = {
   evidenceGrade: string;
   files: string[];
   hashes: Array<{ alg: string; content: string }>;
+  description?: string;
+  publisher?: string;
+  supplier?: string;
+  licenses?: string[];
+  properties?: Array<{ name: string; value: string }>;
+  cryptoProperties?: Record<string, unknown> | null;
+  externalReferences?: Array<{ type: string; url: string }>;
   source: BomSource;
 };
 
@@ -56,6 +63,23 @@ function propertyMap(component: JsonObject): Map<string, string> {
   return map;
 }
 
+function textFromObject(value: unknown): string {
+  const object = asObject(value);
+  return object ? asText(object.name) : asText(value);
+}
+
+function licenseLabels(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const item = asObject(entry);
+    if (!item) return [];
+    const license = asObject(item.license);
+    const expression = asText(item.expression);
+    const label = expression || (license ? asText(license.id) || asText(license.name) : "");
+    return label ? [label] : [];
+  });
+}
+
 // CycloneDX uses an evidence object; retain support for earlier scanner-specific arrays.
 function evidenceEntries(component: JsonObject): JsonObject[] {
   const value = component.evidence;
@@ -96,6 +120,10 @@ function extractEvidence(component: JsonObject, properties: Map<string, string>)
     properties.get("bomlens:evidenceGrade") && `Evidence grade: ${properties.get("bomlens:evidenceGrade")}`,
     properties.get("bomlens:identifiedBy") && `Identified by: ${properties.get("bomlens:identifiedBy")}`,
     properties.get("bomlens:versionSource") && `Version source: ${properties.get("bomlens:versionSource")}`,
+    properties.get("bomlens:elfSoname") && `ELF shared objects: ${properties.get("bomlens:elfSoname")}`,
+    properties.get("bomlens:elfNeededBy") && `Referenced by ${properties.get("bomlens:elfNeededBy")} ELF object(s)`,
+    properties.get("bomlens:licenseClass") && `License class: ${properties.get("bomlens:licenseClass")}`,
+    properties.get("syft:package:type") && `Package ecosystem: ${properties.get("syft:package:type")}`,
   ].filter((item): item is string => Boolean(item));
   return [...new Set([...notes, ...hashNotes, ...mapped])];
 }
@@ -114,6 +142,12 @@ export function parseBom(input: unknown, source: BomSource): BomRecord[] {
     const properties = propertyMap(component);
     const filePaths = [
       properties.get("bomlens:artifact"),
+      ...(Array.isArray(component.properties) ? component.properties.flatMap((rawProperty) => {
+        const property = asObject(rawProperty);
+        const propertyName = property ? asText(property.name) : "";
+        const propertyValue = property ? asText(property.value) : "";
+        return propertyValue && (/^syft:location:\d+:path$/.test(propertyName) || /:artifact$/.test(propertyName)) ? [propertyValue] : [];
+      }) : []),
       ...evidenceEntries(component).flatMap((rawEvidence) => {
         const item = asObject(rawEvidence);
         const occurrences = item && Array.isArray(item.occurrences) ? item.occurrences : [];
@@ -122,7 +156,7 @@ export function parseBom(input: unknown, source: BomSource): BomRecord[] {
           return occurrence && asText(occurrence.location) ? [asText(occurrence.location)] : [];
         });
       }),
-    ].filter((item): item is string => Boolean(item));
+    ].filter((item, index, all): item is string => Boolean(item) && all.indexOf(item) === index);
     const externalRefs = Array.isArray(component.externalReferences) ? component.externalReferences : [];
     const cpeRef = externalRefs.flatMap((reference) => {
       const item = asObject(reference);
@@ -146,6 +180,23 @@ export function parseBom(input: unknown, source: BomSource): BomRecord[] {
         const content = asText(hash?.content).trim().toLowerCase();
         return alg && content ? [{ alg, content }] : [];
       }),
+      description: asText(component.description),
+      publisher: asText(component.publisher),
+      supplier: textFromObject(component.supplier),
+      licenses: licenseLabels(component.licenses),
+      properties: Array.isArray(component.properties) ? component.properties.flatMap((rawProperty) => {
+        const property = asObject(rawProperty);
+        const name = property ? asText(property.name) : "";
+        const value = property ? asText(property.value) : "";
+        return name && value ? [{ name, value }] : [];
+      }) : [],
+      cryptoProperties: asObject(component.cryptoProperties),
+      externalReferences: Array.isArray(component.externalReferences) ? component.externalReferences.flatMap((rawReference) => {
+        const reference = asObject(rawReference);
+        const type = reference ? asText(reference.type) : "";
+        const url = reference ? asText(reference.url) : "";
+        return type || url ? [{ type, url }] : [];
+      }) : [],
       source,
     }];
   });

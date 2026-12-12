@@ -45,7 +45,7 @@ type Status = "all" | FindingKind;
 const FAMILY_LABELS: Record<Family, string> = {
   all: "All findings",
   software: "Software",
-  crypto: "Cryptography",
+  crypto: "Crypto related",
   ai: "AI models",
 };
 
@@ -60,9 +60,16 @@ const STATUS_LABELS: Record<Status, string> = {
 
 function familyOf(record: BomRecord | undefined): Family {
   const type = record?.type.toLowerCase();
-  if (type === "cryptographic-asset") return "crypto";
+  if (type === "cryptographic-asset" || isCryptoRelated(record)) return "crypto";
   if (type === "machine-learning-model" || type === "ml-model") return "ai";
   return "software";
+}
+
+function isCryptoRelated(record: BomRecord | undefined): boolean {
+  if (!record) return false;
+  if (record.cryptoProperties) return true;
+  if (record.type.toLowerCase() === "file") return false;
+  return /crypto|ssl|tls|mbedtls|openssl|wolfssl|gnutls|libgcrypt|libsodium|nettle/i.test(`${record.name} ${record.purl} ${record.cpe}`);
 }
 
 function iconFor(kind: FindingKind) {
@@ -377,7 +384,8 @@ export default function BomProofDashboard() {
           <section className={styles.signalGrid} id="coverage" aria-label="Verification and scan coverage">
             <article className={`${styles.signalPanel} ${styles.signalPanelPrimary}`}>
               <div className={styles.signalHeading}><span>VERIFICATION SIGNAL</span><span className={styles.signalLive}><i /> LOCAL RESULT</span></div>
-              <div className={styles.signalMetric}><strong>{findings.length ? Math.round((matchedCount / findings.length) * 100) : 0}%</strong><span>exact component matches<br />across both inventories</span></div>
+              <div className={styles.signalMetric}><strong>{matchedCount === 0 && reviewCount > 0 ? reviewCount : `${findings.length ? Math.round((matchedCount / findings.length) * 100) : 0}%`}</strong><span>{matchedCount === 0 && reviewCount > 0 ? <>components need human review<br />because identity is uncertain</> : <>exact component matches<br />across both inventories</>}</span></div>
+              {matchedCount === 0 && reviewCount > 0 && <p className={styles.signalCaption}>No component met the current evidence threshold for a verified match.</p>}
               <div className={styles.signalTrack} role="img" aria-label={`${matchedCount} matched, ${conflictCount} version conflicts, ${missingCount} missing from declaration, ${declaredOnlyCount} not observed, ${reviewCount} need review`}>
                 <span className={styles.trackMatch} style={{ width: `${findings.length ? (matchedCount / findings.length) * 100 : 0}%` }} />
                 <span className={styles.trackConflict} style={{ width: `${findings.length ? (conflictCount / findings.length) * 100 : 0}%` }} />
@@ -426,8 +434,10 @@ export default function BomProofDashboard() {
                 </label>
               </div>
             </div>
+            {family === "crypto" && <p className={styles.cryptoFilterNote}><LockKeyhole size={14} /> Crypto related includes CycloneDX cryptographic assets and software packages with crypto or TLS identifiers. It shows inventory presence, not proof of active use or a security defect.</p>}
 
-            <div className={styles.tableWrap}>
+            <div className={styles.findingsWorkspace}>
+            <div className={styles.findingsList}><div className={styles.tableWrap}>
               <table className={styles.findingsTable}>
                 <thead><tr><th>COMPONENT</th><th>BOM TYPE</th><th>DECLARED</th><th>OBSERVED</th><th>STATUS</th><th /></tr></thead>
                 <tbody>
@@ -444,11 +454,12 @@ export default function BomProofDashboard() {
                   {!visibleFindings.length && <tr><td colSpan={6} className={styles.emptyState}>No findings match these filters.</td></tr>}
                 </tbody>
               </table>
-            </div>
+            </div></div>
 
-            {selectedFinding && <div className={styles.evidencePanel}>
+            {selectedFinding && <div className={styles.evidencePanel} id="evidence-detail" tabIndex={-1}>
               <div className={styles.evidenceHeading}><div><span className={styles.evidenceEyebrow}><Fingerprint size={14} /> EVIDENCE DETAIL</span><h3>{nameFor(selectedFinding)}</h3></div><StatusBadge kind={selectedFinding.kind} /></div>
               <p className={styles.evidenceSummary}>{selectedFinding.detail}</p>
+              {isCryptoRelated(recordFor(selectedFinding)) && <p className={styles.cryptoContext}><LockKeyhole size={14} /> Crypto related package or asset detected in BOM metadata. This indicates inventory presence, not proof of active use, configuration quality, or a vulnerability.</p>}
               <div className={styles.evidenceColumns}>
                 <EvidenceColumn title="Vendor declaration" record={selectedFinding.declared} empty={selectedFinding.candidates?.length ? "No single declaration was selected; see the candidates below." : "No matching entry in the declared BOM."} />
                 <EvidenceColumn title="Firmware observation" record={selectedFinding.observed} empty="No matching component was detected by the scan." />
@@ -463,6 +474,7 @@ export default function BomProofDashboard() {
               </div>}
               <div className={styles.scopeNote}><CircleHelp size={15} /><span><b>Scan scope:</b> {scope.unknownBytesPercent} of firmware bytes are unknown; {scope.encryptedRegions} marked encrypted. {scope.excludedFileRecords ? `${scope.excludedFileRecords} file-level records excluded from package matching. ` : ""}“Not observed” needs review before it is treated as a confirmed BOM error.</span></div>
             </div>}
+            </div>
           </section>
 
           <section className={styles.methodStrip} id="how-it-works">
@@ -494,7 +506,12 @@ function EvidenceColumn({ title, record, empty }: { title: string; record?: BomR
   return <div className={styles.evidenceColumn}><h4>{title}</h4>{record ? <>
     <div className={styles.evidenceVersion}>{record.version}</div>
     <div className={styles.evidenceMeta}>{record.purl || record.cpe || "No stable identifier supplied"}</div>
+    {record.description && <p className={styles.recordDescription}>{record.description}</p>}
+    {(record.publisher || record.supplier) && <p className={styles.recordSupplier}>{record.publisher || record.supplier}</p>}
     {record.evidence.length > 0 ? <ul>{record.evidence.map((item) => <li key={item}><Check size={13} />{item}</li>)}</ul> : <p className={styles.muted}>{record.source === "declared" ? "Supplier-provided claim; not independent evidence." : "Scanner did not include evidence details for this item."}</p>}
+    {Boolean(record.licenses?.length) && <div className={styles.recordExtra}><b>License</b><span>{record.licenses!.join(", ")}</span></div>}
+    {Boolean(record.hashes.length) && <div className={styles.recordExtra}><b>Component hashes</b>{record.hashes.map((hash) => <code key={`${hash.alg}-${hash.content}`}>{hash.alg}: {hash.content}</code>)}</div>}
+    {record.cryptoProperties && <div className={styles.recordExtra}><b>Cryptographic properties</b><code>{JSON.stringify(record.cryptoProperties, null, 2)}</code></div>}
     {record.files.length > 0 && <div className={styles.fileEvidence}>{record.files.map((file) => <code key={file}>{file}</code>)}</div>}
   </> : <p className={styles.muted}>{empty}</p>}</div>;
 }

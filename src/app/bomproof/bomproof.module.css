@@ -90,6 +90,9 @@
 .signalMetric { display: flex; align-items: baseline; gap: 13px; margin: 20px 0 16px; }
 .signalMetric strong { color: #fff; font-size: 48px; font-weight: 250; letter-spacing: -.07em; line-height: 1; font-variant-numeric: tabular-nums; }
 .signalMetric span { color: rgba(255,255,255,.78); font-size: 10px; line-height: 1.45; }
+.signalCaption { margin:-6px 0 12px; color:rgba(255,255,255,.78); font-size:9px; line-height:1.4; }
+.cryptoFilterNote { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 20px; color:#e9dda7; background:rgba(234,190,74,.07); border-bottom:1px solid rgba(255,255,255,.1); font-size:9px; line-height:1.45; }
+.cryptoFilterNote svg { flex:0 0 auto; color:#f4cf69; }
 .signalTrack { display: flex; overflow: hidden; width: 100%; height: 9px; background: rgba(0,0,0,.24); border-radius: 99px; }
 .signalTrack span { min-width: 3px; height: 100%; border-radius: 99px; transition: width .25s ease; }
 .trackMatch { background: #e8ff1f; }
@@ -134,6 +137,9 @@
 .selectWrap select option { color: #fff; background: #17171e; }
 .selectWrap > svg { position: absolute; right: 8px; pointer-events: none; }
 .tableWrap { overflow-x: auto; }
+.findingsWorkspace { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr); align-items:start; }
+.findingsList { min-width:0; border-right:1px solid rgba(255,255,255,.1); }
+.findingsList .tableWrap { max-height:650px; overflow:auto; }
 .findingsTable { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
 .findingsTable th { height: 38px; padding: 0 11px; color: rgba(255,255,255,.45); background: rgba(0,0,0,.08); border-bottom: 1px solid rgba(255,255,255,.1); font-family: var(--font-geist-mono), Geist Mono, ui-monospace, monospace; font-size: 8px; font-weight: 500; letter-spacing: .1em; }
 .findingsTable th:first-child, .findingsTable td:first-child { padding-left: 22px; }
@@ -156,10 +162,18 @@
 .rowOpen:hover { color: var(--accent); background: rgba(232,255,31,.08); border-color: rgba(232,255,31,.12); }
 .emptyState { height: 90px !important; color: var(--muted) !important; text-align: center; }
 .evidencePanel { margin: 0 14px 14px; padding: 19px; background: rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; }
+.findingsWorkspace > .evidencePanel { position:sticky; top:12px; max-height:640px; overflow:auto; margin:12px; padding:16px; }
+.findingsWorkspace .evidenceColumns { grid-template-columns:1fr; }
 .evidenceHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .evidenceEyebrow { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.58); font-family: var(--font-geist-mono), Geist Mono, ui-monospace, monospace; font-size: 8px; letter-spacing: .1em; }
 .evidenceHeading h3 { margin: 7px 0 0; color: #fff; font-size: 16px; font-weight: 630; }
 .evidenceSummary { margin: 12px 0 16px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.cryptoContext { display:flex; align-items:flex-start; gap:8px; margin:0 0 15px; padding:10px 12px; color:#e9dda7; background:rgba(234,190,74,.09); border:1px solid rgba(234,190,74,.22); border-radius:10px; font-size:10px; line-height:1.5; }
+.cryptoContext svg { flex:0 0 auto; margin-top:1px; color:#f4cf69; }
+.recordDescription, .recordSupplier { margin:8px 0; color:rgba(255,255,255,.74); font-size:9px; line-height:1.5; }
+.recordExtra { display:grid; gap:5px; margin-top:10px; color:rgba(255,255,255,.72); font-size:9px; }
+.recordExtra b { color:rgba(255,255,255,.48); font-family:var(--font-geist-mono), Geist Mono, ui-monospace, monospace; font-size:8px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; }
+.recordExtra code { overflow-wrap:anywhere; padding:5px 7px; color:#fff; background:rgba(255,255,255,.045); border-radius:5px; font-size:8px; }
 .evidenceColumns { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .candidatePanel { margin-top: 11px; padding: 14px; background: rgba(70,216,204,.055); border: 1px solid rgba(70,216,204,.16); border-radius: 14px; }
 .candidatePanel h4 { margin: 0; color: #fff; font-size: 10px; font-weight: 650; }
@@ -239,9 +253,12 @@
   .searchBox { width: min(55%, 210px); }
   .selectWrap select { width: 132px; }
   .panelHeading { padding: 16px 14px 13px; }
+  .findingsWorkspace { grid-template-columns:1fr; }
+  .findingsList { border-right:0; }
+  .findingsList .tableWrap { max-height:440px; }
   .findingsTable th, .findingsTable td { padding-right: 8px; padding-left: 8px; }
   .findingsTable th:first-child, .findingsTable td:first-child { padding-left: 12px; }
-  .evidencePanel { margin: 0 8px 8px; padding: 14px 11px; border-radius: 16px; }
+  .evidencePanel, .findingsWorkspace > .evidencePanel { position:static; max-height:none; margin: 8px; padding: 14px 11px; border-radius: 16px; }
   .evidenceColumns { grid-template-columns: 1fr; }
   .methodStrip { align-items: flex-start; flex-direction: column; border-radius: 18px; }
   .methodStrip > svg { display: none; }
